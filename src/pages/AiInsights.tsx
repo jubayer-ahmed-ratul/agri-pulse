@@ -1,11 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  Bot,
-  Send,
-  ShieldAlert,
-  Sparkles,
-} from 'lucide-react';
+import React, { useMemo } from 'react';
+import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -19,32 +13,9 @@ import {
 import { useApp } from '../context/AppContext';
 import { DashboardSkeleton } from '../components/LoadingSkeleton';
 import { EmptyState } from '../components/EmptyState';
-import { askMarketAssistant, getActiveGeminiKey } from '../services/aiService';
-
-interface ChatMessage {
-  id: string;
-  sender: 'user' | 'assistant';
-  text: string;
-  engine?: 'gemini' | 'statistical';
-}
-
-const QUICK_PROMPTS = [
-  {
-    text: 'আজ কোন বাজারে পেঁয়াজের দাম সবচেয়ে কম?',
-  },
-  {
-    text: 'Where should a Bogra farmer sell potatoes for max profit?',
-  },
-  {
-    text: 'Which market has the biggest price anomaly today?',
-  },
-  {
-    text: 'আজকের পাইকারি ও খুচরা দরের সর্বোচ্চ ব্যবধান কোথায়?',
-  },
-];
 
 export const AiInsights: React.FC = () => {
-  const { role, language, theme, markets, commodities, priceRecords, latestRecords, isLoadingData } =
+  const { language, theme, markets, commodities, priceRecords, latestRecords, isLoadingData } =
     useApp();
   const isBn = language === 'bn';
   const isDark = theme === 'dark';
@@ -107,54 +78,6 @@ export const AiInsights: React.FC = () => {
     return { top3Gaps, anomalies };
   }, [priceRecords, latestRecords, marketMap, commodityMap, isBn]);
 
-  // 2. Bilingual AI Assistant State
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'welcome',
-      sender: 'assistant',
-      text: isBn
-        ? 'নমস্কার ও আসসালামু আলাইকুম! আমি AgriPulse এআই সহকারী। আজকের বাজার দর, কৃষকের নিট লাভ বা সাশ্রয়ী বাজার সম্পর্কে বাংলা বা ইংরেজিতে প্রশ্ন করুন।'
-        : 'Welcome to AgriPulse AI! Ask me in English or Bangla about today’s lowest market prices, farmer net profit, or supply chain anomalies.',
-      engine: getActiveGeminiKey() ? 'gemini' : 'statistical',
-    },
-  ]);
-  const [input, setInput] = useState('');
-  const [isSending, setIsSending] = useState(false);
-
-  const handleSend = async (promptText?: string) => {
-    const text = (promptText ?? input).trim();
-    if (!text || isSending) return;
-
-    const userMsg: ChatMessage = {
-      id: `u-${Date.now()}`,
-      sender: 'user',
-      text,
-    };
-    setMessages((prev) => [...prev, userMsg]);
-    if (!promptText) setInput('');
-    setIsSending(true);
-
-    const response = await askMarketAssistant({
-      query: text,
-      language,
-      userRole: role,
-      history: messages.slice(-6).map((m) => ({ sender: m.sender, text: m.text })),
-      markets,
-      commodities,
-      priceRecords,
-      latestRecords,
-    });
-
-    const botMsg: ChatMessage = {
-      id: `a-${Date.now()}`,
-      sender: 'assistant',
-      text: response.text,
-      engine: response.engine,
-    };
-    setMessages((prev) => [...prev, botMsg]);
-    setIsSending(false);
-  };
-
   if (isLoadingData) {
     return <DashboardSkeleton />;
   }
@@ -169,23 +92,21 @@ export const AiInsights: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      {/* Page Header — clean, no eyebrow badge */}
+      {/* Page Header — clean, statistical focus */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
-          {isBn ? 'এআই ও সরবরাহ শৃঙ্খল বিশ্লেষণ' : 'AI & Supply Chain Intelligence'}
+          {isBn ? 'মূল্য অসঙ্গতি ও স্পাইক মনিটর' : 'Price Anomalies & Spike Monitor'}
         </h1>
         <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
           {isBn
-            ? 'পাইকারি-খুচরা মূল্য ব্যবধান, অস্বাভাবিক মূল্যবৃদ্ধি শনাক্তকরণ এবং দ্বিভাষিক এআই বাজার সহকারী।'
-            : 'Wholesale-to-retail gap analytics, statistical anomaly detection, and bilingual Gemini market assistant.'}
+            ? 'পাইকারি-খুচরা মূল্য ব্যবধান এবং ১৪-দিনের গড়ের তুলনায় অস্বাভাবিক মূল্যবৃদ্ধি (>২৫%) শনাক্তকরণ।'
+            : 'Statistical anomaly detection, wholesale-to-retail markup gaps, and >25% price spike alerts.'}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left Column: Gap Bar Chart + Anomaly Detector */}
-        <div className="space-y-5 lg:col-span-6">
-          {/* Top 3 Wholesale-to-Retail Gap Bar Chart */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+        {/* Left Column: Gap Bar Chart */}
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-5">
             <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
               {isBn
                 ? 'শীর্ষ ৩ পাইকারি-খুচরা মূল্য ব্যবধান (%)'
@@ -247,7 +168,7 @@ export const AiInsights: React.FC = () => {
           </section>
 
           {/* Statistical Anomaly Detector */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-7">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 text-[#DC2626]" />
@@ -268,19 +189,7 @@ export const AiInsights: React.FC = () => {
             <div className="mt-4 space-y-3">
               {analysis.anomalies.map(({ rec, market, commodity, avg14, spikePct, gapPct }) => {
                 if (!market || !commodity) return null;
-                if (isLoadingData) {
-    return <DashboardSkeleton />;
-  }
-
-  if (priceRecords.length === 0) {
-    return (
-      <div className="mx-auto max-w-7xl">
-        <EmptyState />
-      </div>
-    );
-  }
-
-  return (
+                return (
                   <div
                     key={rec.id}
                     className="rounded-xl border border-red-200 bg-red-50/60 p-3.5 dark:border-red-900/60 dark:bg-red-950/25"
@@ -322,103 +231,6 @@ export const AiInsights: React.FC = () => {
               )}
             </div>
           </section>
-        </div>
-
-        {/* Right Column: Bilingual AI Market Assistant */}
-        <section className="flex h-[580px] flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-6">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
-                <Bot className="h-5 w-5" />
-              </span>
-              <div>
-                <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                  {isBn ? 'দ্বিভাষিক এআই বাজার সহকারী' : 'Bilingual AI Market Assistant'}
-                </h2>
-                <p className="text-xs text-[#475569] dark:text-slate-400">
-                  {getActiveGeminiKey()
-                    ? 'Gemini 2.5 Flash (Active)'
-                    : isBn
-                      ? 'লোকাল স্ট্যাটিসটিক্যাল ইঞ্জিন (ফলব্যাক সক্রিয়)'
-                      : 'Local Statistical Engine (Auto-Fallback)'}
-                </p>
-              </div>
-            </div>
-            <Sparkles className="h-4 w-4 text-[#D97706]" />
-          </div>
-
-          {/* Quick Prompt Chips */}
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {QUICK_PROMPTS.map((chip) => (
-              <button
-                key={chip.text}
-                onClick={() => handleSend(chip.text)}
-                className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-left text-[11px] font-medium text-[#475569] transition hover:border-[#059669] hover:text-[#059669] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
-              >
-                {chip.text}
-              </button>
-            ))}
-          </div>
-
-          {/* Chat Thread */}
-          <div className="mt-3 flex-1 space-y-3 overflow-y-auto pr-1">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-[85%] whitespace-pre-line rounded-xl px-3.5 py-2.5 text-xs leading-relaxed sm:text-sm ${
-                    msg.sender === 'user'
-                      ? 'bg-[#059669] text-white'
-                      : 'border border-slate-200 bg-[#F8FAFC] text-[#0F172A] dark:border-slate-800 dark:bg-slate-900 dark:text-[#F8FAFC]'
-                  }`}
-                >
-                  {msg.text}
-                  {msg.sender === 'assistant' && msg.engine && (
-                    <div className="mt-1.5 text-[10px] font-medium opacity-60">
-                      {msg.engine === 'gemini' ? 'Gemini 2.5 Flash' : 'AgriPulse Statistical Engine'}
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-            {isSending && (
-              <div className="text-xs text-[#475569] dark:text-slate-400">
-                {isBn ? 'বিশ্লেষণ করা হচ্ছে...' : 'Analyzing market data...'}
-              </div>
-            )}
-          </div>
-
-          {/* Input Form */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSend();
-            }}
-            className="mt-3 flex items-center gap-2 border-t border-slate-200 pt-3 dark:border-slate-800"
-          >
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={
-                isBn
-                  ? 'বাংলা বা ইংরেজিতে বাজার প্রশ্ন লিখুন...'
-                  : 'Ask in English or বাংলা about prices, profit, or anomalies...'
-              }
-              className="flex-1 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm text-[#0F172A] focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC]"
-            />
-            <button
-              type="submit"
-              disabled={isSending || !input.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" />
-              <span className="hidden sm:inline">{isBn ? 'পাঠান' : 'Send'}</span>
-            </button>
-          </form>
-        </section>
       </div>
     </div>
   );

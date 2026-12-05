@@ -12,9 +12,9 @@ import {
   LineChart,
   LogOut,
   ShoppingBasket,
-  SlidersHorizontal,
   Sprout,
   Store,
+  Users,
   X,
 } from 'lucide-react';
 import { NavSectionId, useApp } from '../context/AppContext';
@@ -134,7 +134,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
     return [
       { id: 'overview', labelEn: 'Admin Command Dashboard', labelBn: 'অ্যাডমিন কমান্ড ড্যাশবোর্ড', icon: LayoutDashboard },
-      { id: 'admin-prices', labelEn: 'Price Manager (CRUD & CSV)', labelBn: 'মূল্য ব্যবস্থাপনা', icon: Database },
+      { id: 'admin-prices', labelEn: 'Price Manager', labelBn: 'মূল্য ব্যবস্থাপনা', icon: Database },
       { id: 'commodity-analytics', labelEn: 'Commodity Analytics', labelBn: 'পণ্য বিশ্লেষণ', icon: LineChart },
       {
         id: 'anomalies',
@@ -145,7 +145,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       },
       { id: 'price-reports', labelEn: 'Overcharge Reports', labelBn: 'অভিযোগ পর্যালোচনা', icon: Flag },
       { id: 'ai-assistant', labelEn: 'AI Assistant', labelBn: 'এআই সহকারী', icon: Bot },
-      { id: 'settings', labelEn: 'Settings & Data', labelBn: 'সেটিংস ও ডেটা', icon: SlidersHorizontal },
+      { id: 'settings', labelEn: 'User Management', labelBn: 'ইউজার ম্যানেজমেন্ট', icon: Users },
     ];
   }, [role, anomalyCount]);
 
@@ -200,18 +200,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={item.id}
                 onClick={() => handleNavClick(item.id)}
                 title={collapsed ? (isBn ? item.labelBn : item.labelEn) : undefined}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
                   active
                     ? 'border border-white/25 bg-white/10 text-white shadow-sm'
                     : 'border border-transparent text-emerald-100/80 hover:bg-white/5 hover:text-white'
                 }`}
               >
-                <span className="flex items-center gap-3 text-left">
+                <span className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
                   <Icon className="h-4 w-4 shrink-0" />
-                  {!collapsed && <span className="truncate">{isBn ? item.labelBn : item.labelEn}</span>}
+                  {!collapsed && (
+                    <span className="min-w-0 flex-1 truncate whitespace-nowrap">
+                      {isBn ? item.labelBn : item.labelEn}
+                    </span>
+                  )}
                 </span>
                 {!collapsed && item.badgeCount !== undefined && item.badgeCount > 0 && (
-                  <span className="tabular-nums flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/20 px-1.5 text-[11px] font-semibold text-white">
+                  <span className="tabular-nums flex h-5 min-w-[20px] shrink-0 items-center justify-center rounded-full bg-white/20 px-1.5 text-[11px] font-semibold text-white">
                     {item.badgeCount}
                   </span>
                 )}

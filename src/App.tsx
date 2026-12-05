@@ -19,6 +19,7 @@ import { AgentPortal } from './pages/AgentPortal';
 import { AiAssistant } from './pages/AiAssistant';
 import { AiInsights } from './pages/AiInsights';
 import { AdminPanel } from './pages/AdminPanel';
+import { UserManagement } from './pages/UserManagement';
 
 const ALLOWED_NAVS: Record<UserRole, NavSectionId[]> = {
   farmer: [
@@ -126,8 +127,9 @@ const AppRouter: React.FC = () => {
         case 'anomalies':
           return <AiInsights />;
         case 'admin-prices':
-        case 'settings':
           return <AdminPanel />;
+        case 'settings':
+          return <UserManagement />;
         case 'overview':
         default:
           return <DashboardOverview />;
