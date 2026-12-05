@@ -1,29 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import Papa from 'papaparse';
 import {
-  ArrowLeft,
   Download,
-  Globe,
-  Moon,
   Search,
-  Sprout,
-  Sun,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { PublicNavbar } from '../components/PublicNavbar';
+import { PublicFooter } from '../components/PublicFooter';
 
-interface PublicDirectoryProps {
-  onBack: () => void;
-  onOpenSignIn: () => void;
-}
-
-export const PublicDirectory: React.FC<PublicDirectoryProps> = ({ onBack, onOpenSignIn }) => {
+export const PublicDirectory: React.FC = () => {
   const {
     language,
-    toggleLanguage,
-    theme,
-    toggleTheme,
     markets,
     commodities,
     priceRecords,
@@ -129,56 +118,7 @@ export const PublicDirectory: React.FC<PublicDirectoryProps> = ({ onBack, onOpen
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F8FAFC]">
-      {/* Floating Rounded Navbar */}
-      <header className="sticky top-4 z-40 mx-auto mt-4 w-11/12 max-w-11/12 px-2">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-full border border-slate-200/80 bg-white/85 px-5 py-2.5 shadow-lg backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/85 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onBack}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#475569] transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{isBn ? 'হোমে ফিরুন' : 'Back to Home'}</span>
-            </button>
-
-            <div className="hidden items-center gap-2 sm:flex">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#059669] text-white">
-                <Sprout className="h-4 w-4" />
-              </span>
-              <span className="text-base font-bold tracking-tight">AgriPulse</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={toggleLanguage}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
-            >
-              <Globe className="h-3.5 w-3.5 text-[#059669]" />
-              <span>{isBn ? 'EN' : 'বাংলা'}</span>
-            </button>
-
-            <button
-              onClick={toggleTheme}
-              className="rounded-full border border-slate-200 bg-white p-2 text-[#475569] transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-              aria-label="Toggle dark mode"
-            >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4 text-[#D97706]" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </button>
-
-            <button
-              onClick={onOpenSignIn}
-              className="rounded-full bg-[#059669] px-5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-[#047857] sm:text-sm"
-            >
-              {isBn ? 'সাইন ইন' : 'Sign In'}
-            </button>
-          </div>
-        </div>
-      </header>
+      <PublicNavbar />
 
       <main className="mx-auto w-11/12 max-w-11/12 space-y-6 px-2 py-8">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -327,6 +267,7 @@ export const PublicDirectory: React.FC<PublicDirectoryProps> = ({ onBack, onOpen
           </div>
         </section>
       </main>
+      <PublicFooter />
     </div>
   );
 };

@@ -5,14 +5,18 @@ import { Layout } from './components/Layout';
 import { FloatingAiWidget } from './components/FloatingAiWidget';
 import { LandingPage } from './pages/LandingPage';
 import { PublicDirectory } from './pages/PublicDirectory';
-import { AboutMethodology } from './pages/AboutMethodology';
+import { ProcessPage } from './pages/ProcessPage';
+import { AboutUs } from './pages/AboutUs';
 import { LoginScreen } from './pages/LoginScreen';
 import { DashboardOverview } from './pages/DashboardOverview';
+import { LiveMarkets } from './pages/LiveMarkets';
 import { FarmerTools } from './pages/FarmerTools';
 import { ConsumerTools } from './pages/ConsumerTools';
 import { CommodityAnalytics } from './pages/CommodityAnalytics';
 import { HarvestLedger } from './pages/HarvestLedger';
 import { PriceReportPortal } from './pages/PriceReportPortal';
+import { AgentPortal } from './pages/AgentPortal';
+import { AiAssistant } from './pages/AiAssistant';
 import { AiInsights } from './pages/AiInsights';
 import { AdminPanel } from './pages/AdminPanel';
 
@@ -33,6 +37,7 @@ const ALLOWED_NAVS: Record<UserRole, NavSectionId[]> = {
     'price-reports',
     'ai-assistant',
   ],
+  agent: ['overview', 'agent-portal', 'live-markets', 'anomalies', 'ai-assistant'],
   admin: [
     'overview',
     'admin-prices',
@@ -73,27 +78,21 @@ const AppRouter: React.FC = () => {
       <LandingPage
         onOpenSignIn={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
         onOpenDirectory={() => navigate('/markets')}
-        onOpenAbout={() => navigate('/about')}
+        onOpenProcess={() => navigate('/process')}
       />
     );
   }
 
   if (currentPath === '/markets') {
-    return (
-      <PublicDirectory
-        onBack={() => navigate('/')}
-        onOpenSignIn={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
-      />
-    );
+    return <PublicDirectory />;
+  }
+
+  if (currentPath === '/process') {
+    return <ProcessPage />;
   }
 
   if (currentPath === '/about') {
-    return (
-      <AboutMethodology
-        onBack={() => navigate('/')}
-        onOpenSignIn={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
-      />
-    );
+    return <AboutUs />;
   }
 
   if (currentPath === '/login') {
@@ -109,6 +108,7 @@ const AppRouter: React.FC = () => {
     const renderDashboardPage = () => {
       switch (matchedNav) {
         case 'live-markets':
+          return <LiveMarkets />;
         case 'profit-calc':
           return <FarmerTools />;
         case 'cart-optimizer':
@@ -119,7 +119,10 @@ const AppRouter: React.FC = () => {
           return <HarvestLedger />;
         case 'price-reports':
           return <PriceReportPortal />;
+        case 'agent-portal':
+          return <AgentPortal />;
         case 'ai-assistant':
+          return <AiAssistant />;
         case 'anomalies':
           return <AiInsights />;
         case 'admin-prices':
@@ -139,7 +142,7 @@ const AppRouter: React.FC = () => {
     <LandingPage
       onOpenSignIn={() => navigate(isAuthenticated ? '/dashboard' : '/login')}
       onOpenDirectory={() => navigate('/markets')}
-      onOpenAbout={() => navigate('/about')}
+      onOpenProcess={() => navigate('/process')}
     />
   );
 };

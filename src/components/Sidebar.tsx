@@ -4,6 +4,7 @@ import {
   BookOpen,
   Bot,
   Calculator,
+  ClipboardCheck,
   Database,
   Flag,
   Info,
@@ -44,6 +45,13 @@ export const ROLE_PROFILE_META: Record<
     nameBn: 'নুসরাত জাহান',
     labelEn: 'Consumer',
     labelBn: 'ভোক্তা',
+  },
+  agent: {
+    initials: 'FA',
+    nameEn: 'Farhana Akter',
+    nameBn: 'ফারহানা আক্তার',
+    labelEn: 'Market Agent',
+    labelBn: 'মার্কেট এজেন্ট',
   },
   admin: {
     initials: 'MA',
@@ -104,6 +112,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
           badgeCount: anomalyCount,
         },
         { id: 'price-reports', labelEn: 'Report Overcharge', labelBn: 'অতিরিক্ত মূল্য অভিযোগ', icon: Flag },
+        { id: 'ai-assistant', labelEn: 'AI Assistant', labelBn: 'এআই সহকারী', icon: Bot },
+      ];
+    }
+
+    if (role === 'agent') {
+      return [
+        { id: 'overview', labelEn: 'Agent Overview', labelBn: 'এজেন্ট ড্যাশবোর্ড', icon: LayoutDashboard },
+        { id: 'agent-portal', labelEn: 'Submit Market & Prices', labelBn: 'বাজার ও মূল্য জমা', icon: ClipboardCheck },
+        { id: 'live-markets', labelEn: 'Live Market Directory', labelBn: 'লাইভ বাজার', icon: Store },
+        {
+          id: 'anomalies',
+          labelEn: 'Price Spike Monitor',
+          labelBn: 'মূল্য স্পাইক মনিটর',
+          icon: AlertTriangle,
+          badgeCount: anomalyCount,
+        },
         { id: 'ai-assistant', labelEn: 'AI Assistant', labelBn: 'এআই সহকারী', icon: Bot },
       ];
     }
@@ -215,14 +239,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </div>
 
-            <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-black/20 p-1">
-              {(['farmer', 'consumer', 'admin'] as UserRole[]).map((r) => (
+            <div className="mt-3 grid grid-cols-2 gap-1 rounded-lg bg-black/20 p-1">
+              {(['farmer', 'consumer', 'agent', 'admin'] as UserRole[]).map((r) => (
                 <button
                   key={r}
                   onClick={() => setRole(r)}
-                  className={`rounded-md py-1 text-[11px] font-semibold capitalize transition ${
+                  className={`rounded-md py-1 text-[10px] font-semibold capitalize transition ${
                     role === r
-                      ? 'bg-[#059669] text-white shadow-sm'
+                      ? r === 'agent'
+                        ? 'bg-cyan-600 text-white shadow-sm'
+                        : 'bg-[#059669] text-white shadow-sm'
                       : 'text-emerald-100/75 hover:text-white'
                   }`}
                 >

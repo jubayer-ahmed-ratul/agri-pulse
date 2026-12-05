@@ -1,13 +1,36 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Bot, Maximize2, Send, Sparkles, X } from 'lucide-react';
+import { Maximize2, Send, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { askMarketAssistant, getActiveGeminiKey } from '../services/aiService';
+
+const RobotFaceIcon: React.FC<{ className?: string }> = ({ className = 'h-7 w-7' }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.9"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <line x1="12" y1="3" x2="12" y2="6" />
+    <circle cx="12" cy="2.5" r="1" fill="currentColor" stroke="none" />
+    <rect x="4" y="6" width="16" height="13" rx="4.5" />
+    <line x1="2" y1="11" x2="4" y2="11" />
+    <line x1="20" y1="11" x2="22" y2="11" />
+    <circle cx="9.2" cy="11.5" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="14.8" cy="11.5" r="1.3" fill="currentColor" stroke="none" />
+    <path d="M9.5 15c.7.8 1.6 1.2 2.5 1.2s1.8-.4 2.5-1.2" />
+  </svg>
+);
 
 interface WidgetMessage {
   id: string;
   sender: 'user' | 'assistant';
   text: string;
   engine?: 'gemini' | 'statistical';
+  fallbackReason?: string;
 }
 
 export const FloatingAiWidget: React.FC = () => {
@@ -101,6 +124,8 @@ export const FloatingAiWidget: React.FC = () => {
     const res = await askMarketAssistant({
       query: text,
       language,
+      userRole: isAuthenticated ? role : 'visitor',
+      history: messages.slice(-6).map((m) => ({ sender: m.sender, text: m.text })),
       markets,
       commodities,
       priceRecords,
@@ -112,6 +137,7 @@ export const FloatingAiWidget: React.FC = () => {
       sender: 'assistant',
       text: res.text,
       engine: res.engine,
+      fallbackReason: res.fallbackReason,
     };
 
     setMessages((prev) => [...prev, botMsg]);
@@ -137,13 +163,13 @@ export const FloatingAiWidget: React.FC = () => {
         <div className="flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-[#071617] to-[#0F5C51] px-4 py-3 text-white dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-emerald-200">
-              <Bot className="h-4 w-4" />
+              <RobotFaceIcon className="h-5 w-5" />
             </span>
             <div>
               <div className="text-sm font-bold leading-tight">AgriPulse AI</div>
               <div className="flex items-center gap-1.5 text-[10px] text-emerald-200">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                <span>{getActiveGeminiKey() ? 'Gemini 2.5 Flash' : 'Statistical Engine'}</span>
+                <span>{getActiveGeminiKey() ? 'Gemini Live AI' : 'Offline Statistical Engine'}</span>
               </div>
             </div>
           </div>
@@ -200,6 +226,11 @@ export const FloatingAiWidget: React.FC = () => {
                 }`}
               >
                 {msg.text}
+                {msg.sender === 'assistant' && msg.fallbackReason && (
+                  <div className="mt-1 text-[10px] opacity-65">
+                    Offline Statistical Engine ({msg.fallbackReason})
+                  </div>
+                )}
               </div>
             </div>
           ))}
@@ -239,11 +270,17 @@ export const FloatingAiWidget: React.FC = () => {
       {/* Floating Action Button */}
       <button
         onClick={() => setIsOpen((prev) => !prev)}
-        className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-xl transition hover:scale-105 hover:bg-emerald-700"
-        aria-label="Toggle AI Assistant"
+        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xl transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95"
+        aria-label="AgriPulse AI"
+        title="AgriPulse AI"
       >
-        {isOpen ? <X className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
-        <span className="hidden sm:inline">{isBn ? 'AI সহায়তা' : 'Ask AI'}</span>
+        {!isOpen && (
+          <span className="absolute right-0.5 top-0.5 flex h-3 w-3">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-200 opacity-75" />
+            <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-emerald-600 bg-white" />
+          </span>
+        )}
+        {isOpen ? <X className="h-6 w-6" /> : <RobotFaceIcon className="h-7 w-7" />}
       </button>
     </div>
   );

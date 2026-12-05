@@ -6,6 +6,7 @@ import {
   BarChart3,
   Bell,
   Calculator,
+  ClipboardCheck,
   Database,
   ShoppingBasket,
   Store,
@@ -26,6 +27,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
+import { EmptyState } from '../components/EmptyState';
 
 interface StoredAlert {
   id: string;
@@ -42,7 +45,9 @@ export const DashboardOverview: React.FC = () => {
     commodities,
     priceRecords,
     latestRecords,
+    isLoadingData,
     dataSource,
+    resetDemoData,
     setActiveNav,
   } = useApp();
 
@@ -262,6 +267,22 @@ export const DashboardOverview: React.FC = () => {
     borderRadius: '0.5rem',
     fontSize: '12px',
   };
+
+  if (isLoadingData) {
+    return <DashboardSkeleton />;
+  }
+
+  if (priceRecords.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <EmptyState
+          actionLabelEn={role === 'admin' ? 'Open Price Manager' : 'Restore Baseline Dataset'}
+          actionLabelBn={role === 'admin' ? 'প্রাইস ম্যানেজার খুলুন' : 'বেসলাইন ডেটা রিস্টোর করুন'}
+          onAction={() => (role === 'admin' ? setActiveNav('admin-prices') : resetDemoData())}
+        />
+      </div>
+    );
+  }
 
   // ==================== FARMER VIEW ====================
   if (role === 'farmer') {
@@ -710,6 +731,216 @@ export const DashboardOverview: React.FC = () => {
               className="mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-emerald-50"
             >
               <span>{isBn ? 'অপটিমাইজার খুলুন' : 'Open Optimizer'}</span>
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  // ==================== MARKET AGENT VIEW ====================
+  if (role === 'agent') {
+    const recordsByMarket = markets.map((m) => ({
+      name: isBn ? m.nameBn.split(' ')[0] : m.nameEn.split(' ')[0],
+      count: latestRecords.filter((r) => r.marketId === m.id).length,
+    }));
+
+    return (
+      <div className="mx-auto max-w-7xl space-y-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-[28px]">
+            {isBn ? 'স্বাগতম, মার্কেট এজেন্ট!' : 'Hello, Market Agent!'}
+          </h1>
+          <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
+            {isBn
+              ? 'সক্রিয় বাজার হাব, আজকের জমা দেওয়া মূল্য রেকর্ড এবং >২৫% স্পাইক সতর্কতা পর্যবেক্ষণ করুন।'
+              : 'Track active market hubs, today’s submitted price records, and >25% spike alerts.'}
+          </p>
+        </div>
+
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+            <div className="flex items-start justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                {isBn ? 'সক্রিয় বাজার হাব' : 'TOTAL ACTIVE MARKETS'}
+              </span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-400">
+                <Store className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="tabular-nums mt-2 text-3xl font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              {markets.length}
+            </div>
+            <div className="mt-3 flex items-end justify-between">
+              <span className="rounded-full bg-cyan-50 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+                {isBn ? 'নিবন্ধিত হাব' : 'Registered Hubs'}
+              </span>
+              <div className="h-8 w-20">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={liveSparks.records}>
+                    <Line type="monotone" dataKey="v" stroke="#0891B2" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+            <div className="flex items-start justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                {isBn ? 'আজকের জমা মূল্য রেকর্ড' : "TODAY'S PRICE RECORDS"}
+              </span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
+                <ClipboardCheck className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="tabular-nums mt-2 text-3xl font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              {latestRecords.length}
+            </div>
+            <div className="mt-3 flex items-end justify-between">
+              <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
+                {dataSource === 'supabase' ? 'Supabase Synced' : isBn ? 'লাইভ ফিড' : 'Live Feed'}
+              </span>
+              <div className="h-8 w-20">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={liveSparks.wholesale}>
+                    <Line type="monotone" dataKey="v" stroke="#059669" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+            <div className="flex items-start justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                {isBn ? 'চিহ্নিত >২৫% স্পাইক' : 'FLAGGED >25% SPIKES'}
+              </span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-[#DC2626] dark:bg-red-950/60 dark:text-red-400">
+                <AlertTriangle className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="tabular-nums mt-2 text-3xl font-bold text-[#DC2626] dark:text-red-400">
+              {anomalies.length}
+            </div>
+            <div className="mt-3 flex items-end justify-between">
+              <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#DC2626] dark:bg-red-950/60 dark:text-red-400">
+                {isBn ? 'পর্যবেক্ষণাধীন' : 'Needs Review'}
+              </span>
+              <div className="h-8 w-20">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={liveSparks.gap}>
+                    <Line type="monotone" dataKey="v" stroke="#DC2626" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+            <div className="flex items-start justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                {isBn ? 'মোট ডাটাবেস রেকর্ড' : 'TOTAL DATABASE RECORDS'}
+              </span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-[#D97706] dark:bg-amber-950/60 dark:text-amber-400">
+                <Database className="h-4 w-4" />
+              </span>
+            </div>
+            <div className="tabular-nums mt-2 text-3xl font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              {priceRecords.length}
+            </div>
+            <div className="mt-3 flex items-end justify-between">
+              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#D97706] dark:bg-amber-950/60 dark:text-amber-400">
+                {commodities.length} {isBn ? 'টি পণ্য' : 'Commodities'}
+              </span>
+              <div className="h-8 w-20">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={liveSparks.records}>
+                    <Line type="monotone" dataKey="v" stroke="#D97706" strokeWidth={2} dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-5">
+            <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+              {isBn ? 'বাজারভিত্তিক আজকের এন্ট্রি সংখ্যা' : "Today's Records by Market"}
+            </h2>
+            <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
+              {isBn ? 'প্রতিটি বাজারের আজকের মূল্য আপডেট কভারেজ' : 'Current commodity coverage per market hub'}
+            </p>
+            <div className="mt-4 h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={recordsByMarket} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={isDark ? '#1E293B' : '#E2E8F0'} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: isDark ? '#94A3B8' : '#475569' }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: isDark ? '#94A3B8' : '#475569' }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Bar dataKey="count" fill="#0891B2" radius={[6, 6, 0, 0]} barSize={28} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                {isBn ? 'সতর্কতা (>২৫% স্পাইক)' : 'Flagged >25% Spikes'}
+              </h2>
+              <button
+                onClick={() => setActiveNav('anomalies')}
+                className="text-xs font-semibold text-[#DC2626] hover:underline dark:text-red-400"
+              >
+                {isBn ? 'সব দেখুন →' : 'View All →'}
+              </button>
+            </div>
+            <div className="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+              {anomalies.slice(0, 4).map(({ rec, market, commodity, spikePct }) => (
+                <div key={rec.id} className="flex items-center justify-between py-3 first:pt-1 last:pb-0">
+                  <div>
+                    <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {isBn ? commodity?.nameBn : commodity?.nameEn}
+                    </div>
+                    <div className="tabular-nums text-xs text-[#475569] dark:text-slate-400">
+                      {isBn ? market?.nameBn : market?.nameEn} · ৳{rec.retailPrice}
+                    </div>
+                  </div>
+                  <span className="tabular-nums rounded-md bg-[#DC2626] px-2 py-0.5 text-[11px] font-bold text-white">
+                    +{spikePct}%
+                  </span>
+                </div>
+              ))}
+              {anomalies.length === 0 && (
+                <p className="py-6 text-center text-xs text-[#475569] dark:text-slate-400">
+                  {isBn ? 'আজ কোনো স্পাইক নেই।' : 'No spikes flagged today.'}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl bg-gradient-to-b from-[#082F49] via-[#0E7490] to-[#0F5C51] p-5 text-white shadow-sm lg:col-span-3">
+            <div>
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-cyan-200">
+                <ClipboardCheck className="h-5 w-5" />
+              </span>
+              <h2 className="mt-4 text-lg font-bold">
+                {isBn ? 'এজেন্ট ফিল্ড পোর্টাল' : 'Field Agent Portal'}
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-cyan-100/85">
+                {isBn
+                  ? 'আজকের বাজার দর জমা দিন, নতুন বাজার যোগ করুন বা সিএসভি আপলোড করুন।'
+                  : 'Submit today’s commodity prices, register a new market hub, or upload a CSV batch.'}
+              </p>
+            </div>
+            <button
+              onClick={() => setActiveNav('agent-portal')}
+              className="mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-cyan-50"
+            >
+              <span>{isBn ? 'দৈনিক মূল্য জমা দিন' : 'Submit Market Prices'}</span>
               <ArrowUpRight className="h-4 w-4" />
             </button>
           </div>

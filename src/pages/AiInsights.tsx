@@ -17,6 +17,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
+import { EmptyState } from '../components/EmptyState';
 import { askMarketAssistant, getActiveGeminiKey } from '../services/aiService';
 
 interface ChatMessage {
@@ -42,7 +44,8 @@ const QUICK_PROMPTS = [
 ];
 
 export const AiInsights: React.FC = () => {
-  const { language, theme, markets, commodities, priceRecords, latestRecords } = useApp();
+  const { role, language, theme, markets, commodities, priceRecords, latestRecords, isLoadingData } =
+    useApp();
   const isBn = language === 'bn';
   const isDark = theme === 'dark';
 
@@ -134,6 +137,8 @@ export const AiInsights: React.FC = () => {
     const response = await askMarketAssistant({
       query: text,
       language,
+      userRole: role,
+      history: messages.slice(-6).map((m) => ({ sender: m.sender, text: m.text })),
       markets,
       commodities,
       priceRecords,
@@ -149,6 +154,18 @@ export const AiInsights: React.FC = () => {
     setMessages((prev) => [...prev, botMsg]);
     setIsSending(false);
   };
+
+  if (isLoadingData) {
+    return <DashboardSkeleton />;
+  }
+
+  if (priceRecords.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <EmptyState />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
@@ -251,7 +268,19 @@ export const AiInsights: React.FC = () => {
             <div className="mt-4 space-y-3">
               {analysis.anomalies.map(({ rec, market, commodity, avg14, spikePct, gapPct }) => {
                 if (!market || !commodity) return null;
-                return (
+                if (isLoadingData) {
+    return <DashboardSkeleton />;
+  }
+
+  if (priceRecords.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <EmptyState />
+      </div>
+    );
+  }
+
+  return (
                   <div
                     key={rec.id}
                     className="rounded-xl border border-red-200 bg-red-50/60 p-3.5 dark:border-red-900/60 dark:bg-red-950/25"

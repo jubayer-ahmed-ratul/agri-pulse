@@ -8,6 +8,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
+import { EmptyState } from '../components/EmptyState';
 
 interface CartItem {
   commodityId: string;
@@ -23,7 +25,7 @@ interface PriceAlert {
 const ALERTS_STORAGE_KEY = 'agripulse_price_alerts_v1';
 
 export const ConsumerTools: React.FC = () => {
-  const { language, markets, commodities, latestRecords } = useApp();
+  const { language, markets, commodities, latestRecords, isLoadingData } = useApp();
   const isBn = language === 'bn';
 
   const [cart, setCart] = useState<CartItem[]>(() =>
@@ -162,6 +164,18 @@ export const ConsumerTools: React.FC = () => {
     });
   }, [alerts, commodityMap, latestRecords, markets]);
 
+  if (isLoadingData) {
+    return <DashboardSkeleton />;
+  }
+
+  if (latestRecords.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <EmptyState />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       {/* Page Header — clean, no eyebrow badge */}
@@ -246,7 +260,19 @@ export const ConsumerTools: React.FC = () => {
             {cart.map((item) => {
               const commodity = commodityMap.get(item.commodityId);
               if (!commodity) return null;
-              return (
+              if (isLoadingData) {
+    return <DashboardSkeleton />;
+  }
+
+  if (latestRecords.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <EmptyState />
+      </div>
+    );
+  }
+
+  return (
                 <div key={item.commodityId} className="flex items-center justify-between gap-3 px-3.5 py-2.5">
                   <div>
                     <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
@@ -404,7 +430,19 @@ export const ConsumerTools: React.FC = () => {
           <div className="mt-4 space-y-2.5">
             {evaluatedAlerts.map(({ alert, commodity, lowestPrice, lowestMarket, isTriggered }) => {
               if (!commodity) return null;
-              return (
+              if (isLoadingData) {
+    return <DashboardSkeleton />;
+  }
+
+  if (latestRecords.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <EmptyState />
+      </div>
+    );
+  }
+
+  return (
                 <div
                   key={alert.id}
                   className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 ${

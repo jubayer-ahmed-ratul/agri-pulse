@@ -1,5 +1,5 @@
 export type Language = 'en' | 'bn';
-export type UserRole = 'farmer' | 'consumer' | 'admin';
+export type UserRole = 'farmer' | 'consumer' | 'agent' | 'admin';
 export type ThemeMode = 'light' | 'dark';
 
 export interface Market {
@@ -97,6 +97,16 @@ export const MARKETS: Market[] = [
     division: 'Khulna',
     marketType: 'both',
     transportCostPerKg: 2.5,
+  },
+  {
+    id: 'dinajpur-bahadur',
+    nameEn: 'Dinajpur Bahadur Bazar',
+    nameBn: 'দিনাজপুর বাহাদুর বাজার',
+    districtEn: 'Dinajpur',
+    districtBn: 'দিনাজপুর',
+    division: 'Rangpur',
+    marketType: 'both',
+    transportCostPerKg: 1.6,
   },
 ];
 
@@ -220,6 +230,7 @@ const MARKET_FACTOR: Record<string, number> = {
   mahasthangarh: 0.91,
   shibganj: 0.93,
   'jessore-sadar': 0.95,
+  'dinajpur-bahadur': 0.9,
 };
 
 function seededDelta(mIdx: number, cIdx: number, dayOffset: number): number {
@@ -301,6 +312,15 @@ export const DEMO_CREDENTIALS = [
     password: 'AgriBuyer#2026',
     nameEn: 'Nusrat Jahan (Dhaka)',
     nameBn: 'নুসরাত জাহান (ঢাকা)',
+  },
+  {
+    role: 'agent' as const,
+    labelEn: 'Market Agent Demo',
+    labelBn: 'মার্কেট এজেন্ট ডেমো',
+    email: 'agent@agripulse.bd',
+    password: 'AgriAgent#2026',
+    nameEn: 'Farhana Akter (Field Agent)',
+    nameBn: 'ফারহানা আক্তার (ফিল্ড এজেন্ট)',
   },
   {
     role: 'admin' as const,

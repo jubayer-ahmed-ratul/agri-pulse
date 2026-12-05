@@ -13,6 +13,7 @@ import {
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 const STORAGE_KEY_RECORDS = 'agripulse_price_records_v1';
+const STORAGE_KEY_MARKETS = 'agripulse_markets_v1';
 const STORAGE_KEY_LANG = 'agripulse_lang_v1';
 const STORAGE_KEY_THEME = 'agripulse_theme_v1';
 const SESSION_KEY_AUTH = 'agripulse_auth_v1';
@@ -25,6 +26,7 @@ export type NavSectionId =
   | 'commodity-analytics'
   | 'harvest-ledger'
   | 'price-reports'
+  | 'agent-portal'
   | 'ai-assistant'
   | 'anomalies'
   | 'admin-prices'
@@ -38,6 +40,7 @@ export const NAV_TO_PATH: Record<NavSectionId, string> = {
   'cart-optimizer': '/dashboard/bazar',
   anomalies: '/dashboard/anomalies',
   'price-reports': '/dashboard/reports',
+  'agent-portal': '/dashboard/agent',
   'commodity-analytics': '/dashboard/analytics',
   'ai-assistant': '/dashboard/ai',
   'admin-prices': '/dashboard/admin',
@@ -72,6 +75,7 @@ interface AppContextValue {
   theme: ThemeMode;
   toggleTheme: () => void;
   markets: Market[];
+  addMarket: (market: Market) => Promise<{ ok: boolean; error?: string }>;
   commodities: Commodity[];
   priceRecords: PriceRecord[];
   setPriceRecords: React.Dispatch<React.SetStateAction<PriceRecord[]>>;
@@ -90,6 +94,12 @@ function loadLocalRecords(): PriceRecord[] {
     if (raw) {
       const parsed = JSON.parse(raw) as PriceRecord[];
       if (Array.isArray(parsed) && parsed.length > 0) {
+        const hasDinajpur = parsed.some((r) => r.marketId === 'dinajpur-bahadur');
+        if (!hasDinajpur) {
+          const fresh = generateInitialPriceRecords(14);
+          const extra = fresh.filter((r) => r.marketId === 'dinajpur-bahadur');
+          return [...parsed, ...extra];
+        }
         return parsed;
       }
     }
@@ -101,6 +111,23 @@ function loadLocalRecords(): PriceRecord[] {
   return initial;
 }
 
+function loadLocalMarkets(): Market[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_MARKETS);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Market[];
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        const existingIds = new Set(parsed.map((m) => m.id));
+        const missing = MARKETS.filter((m) => !existingIds.has(m.id));
+        return missing.length > 0 ? [...parsed, ...missing] : parsed;
+      }
+    }
+  } catch {
+    // Ignore invalid storage
+  }
+  return MARKETS;
+}
+
 function loadSessionAuth(): { isAuthenticated: boolean; role: UserRole } {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY_AUTH);
@@ -108,7 +135,10 @@ function loadSessionAuth(): { isAuthenticated: boolean; role: UserRole } {
       const parsed = JSON.parse(raw) as { isAuthenticated?: boolean; role?: UserRole };
       if (
         parsed.isAuthenticated &&
-        (parsed.role === 'farmer' || parsed.role === 'consumer' || parsed.role === 'admin')
+        (parsed.role === 'farmer' ||
+          parsed.role === 'consumer' ||
+          parsed.role === 'agent' ||
+          parsed.role === 'admin')
       ) {
         return { isAuthenticated: true, role: parsed.role };
       }
@@ -169,6 +199,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const saved = localStorage.getItem(STORAGE_KEY_THEME);
     return saved === 'dark' ? 'dark' : 'light';
   });
+  const [markets, setMarkets] = useState<Market[]>(() => loadLocalMarkets());
   const [priceRecords, setPriceRecords] = useState<PriceRecord[]>(() => loadLocalRecords());
   const [isLoadingData, setIsLoadingData] = useState<boolean>(isSupabaseConfigured);
   const [dataSource, setDataSource] = useState<'supabase' | 'local'>('local');
@@ -191,6 +222,41 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [priceRecords]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY_MARKETS, JSON.stringify(markets));
+    } catch {
+      // Ignore quota errors
+    }
+  }, [markets]);
+
+  const addMarket = useCallback(
+    async (newMarket: Market): Promise<{ ok: boolean; error?: string }> => {
+      setMarkets((prev) => {
+        const exists = prev.some((m) => m.id === newMarket.id);
+        return exists ? prev.map((m) => (m.id === newMarket.id ? newMarket : m)) : [...prev, newMarket];
+      });
+
+      if (isSupabaseConfigured && supabase) {
+        const { error } = await supabase.from('markets').upsert(
+          {
+            id: newMarket.id,
+            name_en: newMarket.nameEn,
+            name_bn: newMarket.nameBn,
+            district: newMarket.districtEn,
+            division: newMarket.division,
+            market_type: newMarket.marketType,
+            transport_cost_per_kg: newMarket.transportCostPerKg,
+          },
+          { onConflict: 'id' }
+        );
+        if (error) return { ok: false, error: error.message };
+      }
+      return { ok: true };
+    },
+    []
+  );
+
   const syncToSupabase = useCallback(
     async (recordsToSync?: PriceRecord[]): Promise<SyncResult> => {
       if (!isSupabaseConfigured || !supabase) {
@@ -200,7 +266,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const targetRecords = recordsToSync ?? priceRecords;
 
       const { error: mErr } = await supabase.from('markets').upsert(
-        MARKETS.map((m) => ({
+        markets.map((m) => ({
           id: m.id,
           name_en: m.nameEn,
           name_bn: m.nameBn,
@@ -245,7 +311,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDataSource('supabase');
       return { ok: true, count: targetRecords.length };
     },
-    [priceRecords]
+    [priceRecords, markets]
   );
 
   useEffect(() => {
@@ -255,14 +321,45 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
+    const client = supabase;
     let cancelled = false;
+    const safetyTimer = window.setTimeout(() => {
+      setIsLoadingData(false);
+    }, 4000);
+
+    const withTimeout = <T,>(promise: PromiseLike<T>, ms = 4000): Promise<T> =>
+      Promise.race([
+        Promise.resolve(promise),
+        new Promise<never>((_, reject) =>
+          window.setTimeout(() => reject(new Error('Supabase request timed out')), ms)
+        ),
+      ]);
+
     (async () => {
       try {
-        const { data, error } = await supabase
-          .from('price_records')
-          .select('*')
-          .order('recorded_date', { ascending: true })
-          .limit(2000);
+        const { data: mData } = await withTimeout(client.from('markets').select('*'));
+        if (!cancelled && mData && mData.length > 0) {
+          setMarkets(
+            mData.map((row) => ({
+              id: String(row.id),
+              nameEn: String(row.name_en),
+              nameBn: String(row.name_bn),
+              districtEn: String(row.district),
+              districtBn: String(row.district),
+              division: String(row.division),
+              marketType: (row.market_type as Market['marketType']) ?? 'both',
+              transportCostPerKg: Number(row.transport_cost_per_kg ?? 2.5),
+            }))
+          );
+        }
+
+        const { data, error } = await withTimeout(
+          client
+            .from('price_records')
+            .select('*')
+            .order('recorded_date', { ascending: true })
+            .limit(2000)
+        );
 
         if (!cancelled && !error && data && data.length > 0) {
           const mapped: PriceRecord[] = data.map((row) => ({
@@ -279,23 +376,67 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setDataSource('supabase');
         } else if (!cancelled && !error && data && data.length === 0) {
           const seedRecords = generateInitialPriceRecords(14);
-          const result = await syncToSupabase(seedRecords);
-          if (!cancelled && result.ok) {
+          await withTimeout(
+            client.from('markets').upsert(
+              MARKETS.map((m) => ({
+                id: m.id,
+                name_en: m.nameEn,
+                name_bn: m.nameBn,
+                district: m.districtEn,
+                division: m.division,
+                market_type: m.marketType,
+                transport_cost_per_kg: m.transportCostPerKg,
+              })),
+              { onConflict: 'id' }
+            )
+          );
+          await withTimeout(
+            client.from('commodities').upsert(
+              COMMODITIES.map((c) => ({
+                id: c.id,
+                name_en: c.nameEn,
+                name_bn: c.nameBn,
+                category: c.categoryEn,
+                unit: c.unit,
+                baseline_wholesale: c.baselineWholesale,
+                baseline_retail: c.baselineRetail,
+              })),
+              { onConflict: 'id' }
+            )
+          );
+          const { error: seedErr } = await withTimeout(
+            client.from('price_records').upsert(
+              seedRecords.map((r) => ({
+                id: r.id,
+                market_id: r.marketId,
+                commodity_id: r.commodityId,
+                wholesale_price: r.wholesalePrice,
+                retail_price: r.retailPrice,
+                transport_cost_per_kg: r.transportCostPerKg,
+                recorded_date: r.recordedDate,
+                last_updated: r.lastUpdated,
+              })),
+              { onConflict: 'id' }
+            )
+          );
+          if (!cancelled && !seedErr) {
             setPriceRecords(seedRecords);
             setDataSource('supabase');
           }
         }
-      } catch {
-        // Fallback silently to local dataset
+      } catch (err) {
+        console.error('[AgriPulse] Supabase initial load fallback:', err);
       } finally {
-        if (!cancelled) setIsLoadingData(false);
+        window.clearTimeout(safetyTimer);
+        setIsLoadingData(false);
       }
     })();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(safetyTimer);
     };
-  }, [syncToSupabase]);
+  }, []);
 
   const latestRecords = useMemo(() => {
     if (priceRecords.length === 0) return [];
@@ -373,7 +514,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleLanguage,
         theme,
         toggleTheme,
-        markets: MARKETS,
+        markets,
+        addMarket,
         commodities: COMMODITIES,
         priceRecords,
         setPriceRecords,

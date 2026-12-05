@@ -18,6 +18,8 @@ import {
   YAxis,
 } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
+import { EmptyState } from '../components/EmptyState';
 
 const MARKET_COLORS = [
   '#059669', // Emerald
@@ -29,7 +31,8 @@ const MARKET_COLORS = [
 ];
 
 export const CommodityAnalytics: React.FC = () => {
-  const { language, theme, markets, commodities, priceRecords, latestRecords } = useApp();
+  const { language, theme, markets, commodities, priceRecords, latestRecords, isLoadingData } =
+    useApp();
   const isBn = language === 'bn';
   const isDark = theme === 'dark';
 
@@ -113,6 +116,18 @@ export const CommodityAnalytics: React.FC = () => {
       signal,
     };
   }, [latestRecords, selectedCommodityId, marketMap, priceRecords, priceType]);
+
+  if (isLoadingData) {
+    return <DashboardSkeleton />;
+  }
+
+  if (priceRecords.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <EmptyState />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">

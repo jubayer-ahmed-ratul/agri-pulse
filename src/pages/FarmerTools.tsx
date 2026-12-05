@@ -1,40 +1,61 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
   Calculator,
-  Clock,
+  MapPin,
   Minus,
+  Pencil,
   TrendingDown,
   TrendingUp,
-  Truck,
 } from 'lucide-react';
 import {
   Area,
   AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
 import { useApp } from '../context/AppContext';
+import { ADJACENT_DIVISIONS, BD_DISTRICTS, BD_DIVISIONS, BdDivision } from '../data/bdLocations';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
+import { EmptyState } from '../components/EmptyState';
 
-const ORIGIN_DISTRICTS = [
-  { id: 'Bogura', nameEn: 'Bogura', nameBn: 'বগুড়া', factor: 1.0 },
-  { id: 'Rangpur', nameEn: 'Rangpur', nameBn: 'রংপুর', factor: 1.25 },
-  { id: 'Jashore', nameEn: 'Jashore', nameBn: 'যশোর', factor: 1.1 },
-  { id: 'Munshiganj', nameEn: 'Munshiganj', nameBn: 'মুন্সিগঞ্জ', factor: 0.85 },
-  { id: 'Rajshahi', nameEn: 'Rajshahi', nameBn: 'রাজশাহী', factor: 1.15 },
-];
+const FARMER_DISTRICT_STORAGE_KEY = 'agripulse_farmer_district_v1';
 
 export const FarmerTools: React.FC = () => {
-  const { language, theme, markets, commodities, priceRecords, latestRecords, searchQuery } =
+  const { language, theme, markets, commodities, priceRecords, latestRecords, isLoadingData } =
     useApp();
 
   const [selectedCommodityId, setSelectedCommodityId] = useState<string>(
     commodities[0]?.id ?? 'potato'
   );
-  const [quantityKg, setQuantityKg] = useState<number>(500);
-  const [originDistrict, setOriginDistrict] = useState<string>('Bogura');
+  const [homeDistrict, setHomeDistrict] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(FARMER_DISTRICT_STORAGE_KEY);
+      if (saved && BD_DISTRICTS.some((d) => d.nameEn === saved)) return saved;
+    } catch {
+      // Ignore storage error
+    }
+    return 'Dinajpur';
+  });
+  const [marketScope, setMarketScope] = useState<'nearby' | 'all'>('nearby');
+  const [quantityValue, setQuantityValue] = useState<number>(500);
+  const [quantityUnit, setQuantityUnit] = useState<'kg' | 'maund'>('kg');
+  const [handlingCost, setHandlingCost] = useState<string>('0');
+  const [marketTransportCosts, setMarketTransportCosts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FARMER_DISTRICT_STORAGE_KEY, homeDistrict);
+    } catch {
+      // Ignore quota errors
+    }
+  }, [homeDistrict]);
 
   const isBn = language === 'bn';
   const isDark = theme === 'dark';
@@ -45,66 +66,101 @@ export const FarmerTools: React.FC = () => {
     [commodities, selectedCommodityId]
   );
 
-  // 1. Live Wholesale Comparison Table
-  const comparisonRows = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return latestRecords
-      .filter((r) => r.commodityId === selectedCommodityId)
-      .map((rec) => {
-        const market = marketMap.get(rec.marketId);
-        const gapPct =
-          rec.wholesalePrice > 0
-            ? Math.round(((rec.retailPrice - rec.wholesalePrice) / rec.wholesalePrice) * 100)
-            : 0;
-        return { rec, market, gapPct };
-      })
-      .filter((row) => {
-        if (!row.market) return false;
-        if (!q) return true;
-        return (
-          row.market.nameEn.toLowerCase().includes(q) ||
-          row.market.nameBn.toLowerCase().includes(q) ||
-          row.market.districtEn.toLowerCase().includes(q)
-        );
-      })
-      .sort((a, b) => b.rec.wholesalePrice - a.rec.wholesalePrice);
-  }, [latestRecords, selectedCommodityId, marketMap, searchQuery]);
+  const selectedDistrictObj = useMemo(
+    () => BD_DISTRICTS.find((d) => d.nameEn === homeDistrict) ?? BD_DISTRICTS[0],
+    [homeDistrict]
+  );
 
-  // 2. Best Market & Net Profit Calculator
-  const profitRankings = useMemo(() => {
-    const qty = Math.max(0, Number.isFinite(quantityKg) ? quantityKg : 0);
-    const originObj = ORIGIN_DISTRICTS.find((d) => d.id === originDistrict);
-    const originFactor = originObj?.factor ?? 1.0;
+  const effectiveKg = useMemo(() => {
+    const raw = Math.max(0, Number.isFinite(quantityValue) ? quantityValue : 0);
+    return quantityUnit === 'maund' ? raw * 40 : raw;
+  }, [quantityValue, quantityUnit]);
 
-    return latestRecords
+  const handleMarketTransportChange = (marketId: string, val: string) => {
+    setMarketTransportCosts((prev) => ({ ...prev, [marketId]: val }));
+  };
+
+  // Real-Time Profitability Analysis & 64-District Dynamic Proximity Filtering
+  const { profitRankings, isShowingRegionalFallback } = useMemo(() => {
+    const parsedHandling = Number(handlingCost);
+    const extraHandling =
+      Number.isFinite(parsedHandling) && parsedHandling > 0 ? Math.round(parsedHandling) : 0;
+
+    const homeDiv = selectedDistrictObj.division;
+    const nearbyDivs = ADJACENT_DIVISIONS[homeDiv] ?? [homeDiv];
+
+    const allRows = latestRecords
       .filter((r) => r.commodityId === selectedCommodityId)
       .map((rec) => {
         const market = marketMap.get(rec.marketId);
         if (!market) return null;
 
-        const isSameDistrict = market.districtEn.toLowerCase() === originDistrict.toLowerCase();
-        const effectiveTransportPerKg = isSameDistrict
-          ? 0.8
-          : Math.round(rec.transportCostPerKg * originFactor * 10) / 10;
+        const rawTransport = Number(marketTransportCosts[market.id] ?? 0);
+        const transportCost =
+          Number.isFinite(rawTransport) && rawTransport > 0 ? Math.round(rawTransport) : 0;
 
-        const grossRevenue = Math.round(rec.wholesalePrice * qty);
-        const totalTransportCost = Math.round(effectiveTransportPerKg * qty);
-        const netProfit = grossRevenue - totalTransportCost;
+        const grossRevenue = Math.round(rec.wholesalePrice * effectiveKg);
+        const totalDeductions = transportCost + extraHandling;
+        const netProfit = grossRevenue - totalDeductions;
+        const profitMarginPct =
+          grossRevenue > 0 ? Math.round((netProfit / grossRevenue) * 1000) / 10 : 0;
+        const netPerKg =
+          effectiveKg > 0 ? Math.round((netProfit / effectiveKg) * 10) / 10 : 0;
+
+        const isHomeDistrict =
+          market.districtEn.trim().toLowerCase() === selectedDistrictObj.nameEn.toLowerCase();
+        const isSameOrNearbyRegion = nearbyDivs.includes(market.division as BdDivision);
+
+        const proximity: 'district' | 'region' | 'distant' = isHomeDistrict
+          ? 'district'
+          : isSameOrNearbyRegion
+            ? 'region'
+            : 'distant';
 
         return {
           market,
+          shortName: isBn ? market.nameBn.split(' ')[0] : market.nameEn.split(' ')[0],
           wholesalePrice: rec.wholesalePrice,
-          effectiveTransportPerKg,
+          transportCost,
+          extraHandling,
+          totalCost: totalDeductions,
           grossRevenue,
-          totalTransportCost,
           netProfit,
+          profitMarginPct,
+          netPerKg,
+          proximity,
         };
       })
-      .filter((item): item is NonNullable<typeof item> => item !== null)
-      .sort((a, b) => b.netProfit - a.netProfit);
-  }, [latestRecords, selectedCommodityId, quantityKg, originDistrict, marketMap]);
+      .filter((item): item is NonNullable<typeof item> => item !== null);
 
-  // 3. Deterministic 7-Day Price Forecast
+    if (marketScope === 'all') {
+      return {
+        profitRankings: allRows.sort((a, b) => b.netProfit - a.netProfit),
+        isShowingRegionalFallback: false,
+      };
+    }
+
+    const districtMatches = allRows.filter((r) => r.proximity === 'district');
+    const regionalMatches = allRows.filter((r) => r.proximity !== 'distant');
+    const finalRows = regionalMatches.length > 0 ? regionalMatches : allRows;
+
+    return {
+      profitRankings: finalRows.sort((a, b) => b.netProfit - a.netProfit),
+      isShowingRegionalFallback: districtMatches.length === 0 && regionalMatches.length > 0,
+    };
+  }, [
+    latestRecords,
+    selectedCommodityId,
+    effectiveKg,
+    handlingCost,
+    marketTransportCosts,
+    marketMap,
+    selectedDistrictObj,
+    marketScope,
+    isBn,
+  ]);
+
+  // 7-Day Price Forecast
   const forecast = useMemo(() => {
     const dates = Array.from(new Set(priceRecords.map((r) => r.recordedDate))).sort();
     const last7 = dates.slice(-7);
@@ -133,7 +189,10 @@ export const FarmerTools: React.FC = () => {
     else if (roundedMomentum <= -1.5) direction = 'falling';
 
     const projectedPrice = Math.round(recentAvg * (1 + momentumPct / 200));
-    const confidence = Math.min(94, Math.max(72, Math.round(78 + Math.abs(roundedMomentum) * 2.5)));
+    const confidence =
+      series.length >= 2
+        ? Math.min(94, Math.max(72, Math.round(78 + Math.abs(roundedMomentum) * 2.5)))
+        : 0;
 
     return {
       series,
@@ -146,47 +205,88 @@ export const FarmerTools: React.FC = () => {
   }, [priceRecords, selectedCommodityId]);
 
   const bestMarket = profitRankings[0];
+  const worstMarket = profitRankings[profitRankings.length - 1];
+  const extraAdvantage =
+    bestMarket && worstMarket ? Math.max(0, bestMarket.netProfit - worstMarket.netProfit) : 0;
+
+  if (isLoadingData) {
+    return <DashboardSkeleton />;
+  }
+
+  if (priceRecords.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl">
+        <EmptyState />
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6">
-      {/* Page Header — clean, no eyebrow badge */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      {/* Page Header + 64-District & Crop Selectors */}
+      <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC]">
-            {isBn ? 'কৃষক বাজার ও নিট লাভ বিশ্লেষণ' : 'Farmer Market & Net Profit Intelligence'}
+            {isBn ? 'ফসলের লাভ ও গাড়িভাড়া হিসাব' : 'Farmer Net Profit & Transport Calculator'}
           </h1>
           <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
             {isBn
-              ? 'পাইকারি দর তুলনা, পরিবহন খরচ বাদে নিট লাভ এবং ৭ দিনের মূল্য পূর্বাভাস।'
-              : 'Compare live wholesale rates, calculate net profit after transport, and view 3-day price projections.'}
+              ? 'আপনার নিজ জেলা, ফসলের পরিমাণ ও গাড়িভাড়া বসান—খরচ বাদে কোথায় বিক্রি করলে হাতে সবচেয়ে বেশি টাকা থাকবে তা দেখুন।'
+              : 'Select any of Bangladesh’s 64 districts, enter your harvest quantity and actual transport costs, and compare net profit.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="farmer-commodity"
-            className="text-xs font-semibold text-[#475569] dark:text-slate-400"
-          >
-            {isBn ? 'পণ্য নির্বাচন:' : 'Commodity:'}
-          </label>
-          <select
-            id="farmer-commodity"
-            value={selectedCommodityId}
-            onChange={(e) => setSelectedCommodityId(e.target.value)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-[#0F172A] shadow-sm focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-[#111827] dark:text-[#F8FAFC]"
-          >
-            {commodities.map((c) => (
-              <option key={c.id} value={c.id}>
-                {isBn ? c.nameBn : c.nameEn}
-              </option>
-            ))}
-          </select>
+        <div className="flex flex-wrap items-center gap-3">
+          <div>
+            <label
+              htmlFor="farmer-district"
+              className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400"
+            >
+              {isBn ? 'আপনার নিজ জেলা নির্বাচন করুন' : 'Select Your Home District'}
+            </label>
+            <select
+              id="farmer-district"
+              value={homeDistrict}
+              onChange={(e) => setHomeDistrict(e.target.value)}
+              className="mt-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-[#0F172A] shadow-sm focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-[#111827] dark:text-[#F8FAFC]"
+            >
+              {BD_DIVISIONS.map((div) => (
+                <optgroup key={div.id} label={isBn ? div.nameBn : div.nameEn}>
+                  {BD_DISTRICTS.filter((d) => d.division === div.id).map((dist) => (
+                    <option key={dist.nameEn} value={dist.nameEn}>
+                      {isBn ? dist.nameBn : dist.nameEn}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label
+              htmlFor="farmer-commodity"
+              className="block text-[11px] font-semibold text-[#475569] dark:text-slate-400"
+            >
+              {isBn ? 'ফসল নির্বাচন' : 'Select Crop'}
+            </label>
+            <select
+              id="farmer-commodity"
+              value={selectedCommodityId}
+              onChange={(e) => setSelectedCommodityId(e.target.value)}
+              className="mt-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-[#0F172A] shadow-sm focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-[#111827] dark:text-[#F8FAFC]"
+            >
+              {commodities.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {isBn ? c.nameBn : c.nameEn}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
-      {/* Top Grid: Net Profit Calculator + 7-Day Forecast Card */}
+      {/* Simulation Inputs + Scope Toggle + #1 Market Highlight + Table */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Best Market & Net Profit Calculator */}
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-8">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
@@ -194,46 +294,63 @@ export const FarmerTools: React.FC = () => {
             </span>
             <div>
               <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                {isBn ? 'সেরা বাজার ও নিট লাভ ক্যালকুলেটর' : 'Best Market & Net Profit Calculator'}
+                {isBn ? '১. আপনার ফসল ও খরচের তথ্য দিন' : '1. Harvest, Handling & Transport Inputs'}
               </h2>
               <p className="text-xs text-[#475569] dark:text-slate-400">
                 {isBn
-                  ? 'পরিবহন খরচ বাদ দিয়ে সর্বোচ্চ লাভজনক বাজার খুঁজুন'
-                  : 'Ranks all 6 markets from highest to lowest net return after transport'}
+                  ? `নিচের ঘরগুলোতে আপনার তথ্য লিখুন, অথবা নিচের টেবিলে প্রতিটি বাজারের গাড়িভাড়া আলাদাভাবে বসান। (মোট: ${effectiveKg.toLocaleString()} কেজি)`
+                  : `Total volume: ${effectiveKg.toLocaleString()} kg · Enter each market's transport cost directly in the table below`}
               </p>
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-[#475569] dark:text-slate-400">
-                {isBn ? 'ফসলের পরিমাণ (কেজি)' : `Harvest Quantity (${selectedCommodity?.unit ?? 'kg'})`}
+                {isBn ? 'ফসলের পরিমাণ' : 'Quantity'}
               </label>
               <input
                 type="number"
                 min={1}
                 max={100000}
-                value={quantityKg}
-                onChange={(e) => setQuantityKg(Math.max(0, Number(e.target.value)))}
+                value={quantityValue}
+                onChange={(e) => setQuantityValue(Math.max(0, Number(e.target.value)))}
                 className="tabular-nums mt-1 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#0F172A] focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC]"
               />
             </div>
 
             <div>
               <label className="block text-xs font-medium text-[#475569] dark:text-slate-400">
-                {isBn ? 'উৎপাদন জেলা (উৎস)' : 'Origin District'}
+                {isBn ? 'একক' : 'Unit'}
               </label>
               <select
-                value={originDistrict}
-                onChange={(e) => setOriginDistrict(e.target.value)}
+                value={quantityUnit}
+                onChange={(e) => setQuantityUnit(e.target.value as 'kg' | 'maund')}
+                aria-label="Quantity unit"
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#0F172A] focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC]"
               >
-                {ORIGIN_DISTRICTS.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {isBn ? d.nameBn : d.nameEn}
-                  </option>
-                ))}
+                <option value="kg">{isBn ? 'কেজি' : 'Kilograms (kg)'}</option>
+                <option value="maund">{isBn ? 'মণ (৪০ কেজি)' : 'Maund (40 kg)'}</option>
               </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#475569] dark:text-slate-400">
+                {isBn ? 'বস্তা ও লেবার খরচ (৳)' : 'Handling / Labor (৳)'}
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={handlingCost}
+                onChange={(e) => setHandlingCost(e.target.value)}
+                placeholder="0"
+                className="tabular-nums mt-1 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-sm font-semibold text-[#0F172A] focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC]"
+              />
+              {isBn && (
+                <span className="mt-0.5 block text-[10px] text-[#475569] dark:text-slate-400">
+                  যদি থাকে, না থাকলে ০ রাখুন
+                </span>
+              )}
             </div>
           </div>
 
@@ -242,35 +359,101 @@ export const FarmerTools: React.FC = () => {
               <div className="flex items-center gap-3">
                 <Award className="h-6 w-6 text-[#059669] dark:text-emerald-400" />
                 <div>
-                  <div className="text-xs font-semibold uppercase tracking-wide text-[#059669] dark:text-emerald-400">
-                    {isBn ? 'সর্বোচ্চ লাভজনক বাজার' : 'Recommended Best Market'}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-[#059669] dark:text-emerald-400">
+                      {isBn ? 'সবচেয়ে বেশি লাভ' : '#1 Best Market to Sell'}
+                    </span>
+                    {extraAdvantage > 0 && (
+                      <span className="tabular-nums rounded-full bg-[#059669] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                        {isBn
+                          ? `অন্য বাজারের চেয়ে +৳${extraAdvantage.toLocaleString()} বেশি লাভ`
+                          : `+৳${extraAdvantage.toLocaleString()} vs lowest net`}
+                      </span>
+                    )}
                   </div>
                   <div className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                     {isBn ? bestMarket.market.nameBn : bestMarket.market.nameEn} (৳
-                    {bestMarket.wholesalePrice}/{selectedCommodity?.unit ?? 'kg'})
+                    {bestMarket.wholesalePrice}/{selectedCommodity?.unit ?? 'kg'} ·{' '}
+                    {bestMarket.profitMarginPct}% {isBn ? 'লাভের হার' : 'margin'})
                   </div>
                 </div>
               </div>
               <div className="text-right">
                 <div className="text-xs text-[#475569] dark:text-slate-400">
-                  {isBn ? 'আনুমানিক নিট লাভ' : 'Projected Net Profit'}
+                  {isBn ? 'খরচ বাদে হাতে থাকবে' : 'Net Take-Home Profit'}
                 </div>
                 <div className="tabular-nums text-xl font-bold text-[#059669] dark:text-emerald-400">
                   ৳{bestMarket.netProfit.toLocaleString()}
+                </div>
+                <div className="tabular-nums text-[11px] text-[#475569] dark:text-slate-400">
+                  {isBn
+                    ? `প্রতি কেজিতে লাভ ৳${bestMarket.netPerKg}`
+                    : `৳${bestMarket.netPerKg}/kg net`}
                 </div>
               </div>
             </div>
           )}
 
-          <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+          {/* Smart 2-Pill Scope Toggle */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex rounded-full border border-slate-200 bg-[#F8FAFC] p-1 dark:border-slate-800 dark:bg-slate-900">
+              <button
+                type="button"
+                onClick={() => setMarketScope('nearby')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  marketScope === 'nearby'
+                    ? 'bg-[#059669] text-white shadow-sm'
+                    : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-[#F8FAFC]'
+                }`}
+              >
+                <MapPin className="h-3.5 w-3.5" />
+                <span>
+                  {isBn ? 'নিজ এলাকার কাছাকাছি বাজার' : 'Nearby & Regional Markets'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMarketScope('all')}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  marketScope === 'all'
+                    ? 'bg-[#059669] text-white shadow-sm'
+                    : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-[#F8FAFC]'
+                }`}
+              >
+                {isBn ? 'সারা দেশের সব বাজার' : 'All National Hubs'}
+              </button>
+            </div>
+
+            {marketScope === 'nearby' && isShowingRegionalFallback && (
+              <span className="text-xs font-medium text-[#059669] dark:text-emerald-400">
+                {isBn
+                  ? 'আপনার অঞ্চলের কাছাকাছি বাজারগুলো দেখানো হচ্ছে'
+                  : 'Showing nearby regional markets for your division'}
+              </span>
+            )}
+          </div>
+
+          {/* Ranked Net Profit Table with 3-Tier Dynamic Proximity Badges */}
+          <div className="mt-3 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
             <table className="w-full text-left text-xs sm:text-sm">
               <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-[#475569] dark:bg-slate-900 dark:text-slate-400">
                 <tr>
-                  <th className="px-3 py-2.5">{isBn ? 'বাজার' : 'Market'}</th>
-                  <th className="px-3 py-2.5 text-right">{isBn ? 'পাইকারি' : 'Wholesale'}</th>
-                  <th className="px-3 py-2.5 text-right">{isBn ? 'মোট আয়' : 'Gross Rev'}</th>
-                  <th className="px-3 py-2.5 text-right">{isBn ? 'পরিবহন' : 'Transport'}</th>
-                  <th className="px-3 py-2.5 text-right">{isBn ? 'নিট লাভ' : 'Net Profit'}</th>
+                  <th className="px-3 py-2.5">{isBn ? 'বাজারের নাম' : 'Rank & Market'}</th>
+                  <th className="px-3 py-2.5 text-right">
+                    {isBn ? 'আজকের পাইকারি দর' : 'Wholesale'}
+                  </th>
+                  <th className="px-3 py-2.5 text-right">
+                    {isBn ? 'মোট বিক্রয় মূল্য' : 'Gross Rev'}
+                  </th>
+                  <th className="px-3 py-2.5 text-right">
+                    {isBn ? 'গাড়িভাড়া বসান (৳)' : 'Transport (৳)'}
+                  </th>
+                  <th className="px-3 py-2.5 text-right">
+                    {isBn ? 'হাতে থাকবে (নিট লাভ)' : 'Net Profit'}
+                  </th>
+                  <th className="px-3 py-2.5 text-right">
+                    {isBn ? 'কেজি প্রতি লাভ' : 'Margin · /kg'}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
@@ -286,11 +469,35 @@ export const FarmerTools: React.FC = () => {
                       }
                     >
                       <td className="px-3 py-2.5 font-medium text-[#0F172A] dark:text-[#F8FAFC]">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="tabular-nums text-xs font-bold text-[#475569]">
+                            #{idx + 1}
+                          </span>
                           <span>{isBn ? row.market.nameBn : row.market.nameEn}</span>
                           {isBest && (
                             <span className="rounded bg-[#059669] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                              {isBn ? 'সেরা' : 'BEST'}
+                              {isBn ? 'সেরা পছন্দ' : 'BEST'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[#475569] dark:text-slate-400">
+                          <span>
+                            {isBn ? row.market.districtBn : row.market.districtEn} ·{' '}
+                            {row.market.division}
+                          </span>
+                          {row.proximity === 'district' && (
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-[#059669] dark:bg-emerald-950/70 dark:text-emerald-400">
+                              {isBn ? 'নিজ জেলা' : 'Home District'}
+                            </span>
+                          )}
+                          {row.proximity === 'region' && (
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#059669] dark:bg-emerald-950/50 dark:text-emerald-400">
+                              {isBn ? 'নিজ অঞ্চল' : 'Same/Nearby Region'}
+                            </span>
+                          )}
+                          {row.proximity === 'distant' && (
+                            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-[#D97706] dark:bg-amber-950/60 dark:text-amber-400">
+                              {isBn ? 'দূরের মোকাম' : 'Distant Hub'}
                             </span>
                           )}
                         </div>
@@ -301,17 +508,35 @@ export const FarmerTools: React.FC = () => {
                       <td className="tabular-nums px-3 py-2.5 text-right text-[#475569] dark:text-slate-300">
                         ৳{row.grossRevenue.toLocaleString()}
                       </td>
-                      <td className="tabular-nums px-3 py-2.5 text-right text-[#D97706] dark:text-amber-400">
-                        -৳{row.totalTransportCost.toLocaleString()} (৳{row.effectiveTransportPerKg}/kg)
+                      <td className="px-3 py-2.5 text-right">
+                        <div className="inline-flex items-center gap-1 rounded-md border border-amber-300/80 bg-[#F8FAFC] px-2 py-1 focus-within:border-[#059669] dark:border-amber-800/70 dark:bg-slate-900">
+                          <Pencil className="h-3 w-3 shrink-0 text-[#D97706] dark:text-amber-400" />
+                          <input
+                            type="number"
+                            min={0}
+                            value={marketTransportCosts[row.market.id] ?? ''}
+                            onChange={(e) =>
+                              handleMarketTransportChange(row.market.id, e.target.value)
+                            }
+                            placeholder={isBn ? 'ভাড়া লিখুন' : '0'}
+                            aria-label={`Transport cost for ${row.market.nameEn}`}
+                            className="tabular-nums w-20 bg-transparent text-right text-xs font-semibold text-[#D97706] focus:outline-none dark:text-amber-400"
+                          />
+                        </div>
                       </td>
                       <td
                         className={`tabular-nums px-3 py-2.5 text-right font-bold ${
-                          isBest
-                            ? 'text-[#059669] dark:text-emerald-400'
-                            : 'text-[#0F172A] dark:text-[#F8FAFC]'
+                          row.netProfit < 0
+                            ? 'text-[#DC2626] dark:text-red-400'
+                            : isBest
+                              ? 'text-[#059669] dark:text-emerald-400'
+                              : 'text-[#0F172A] dark:text-[#F8FAFC]'
                         }`}
                       >
                         ৳{row.netProfit.toLocaleString()}
+                      </td>
+                      <td className="tabular-nums px-3 py-2.5 text-right text-xs text-[#475569] dark:text-slate-400">
+                        {row.profitMarginPct}% · ৳{row.netPerKg}
                       </td>
                     </tr>
                   );
@@ -343,7 +568,7 @@ export const FarmerTools: React.FC = () => {
                     <>
                       <TrendingUp className="h-5 w-5 text-[#059669]" />
                       <span className="text-[#059669] dark:text-emerald-400">
-                        {isBn ? 'ঊর্ধ্বমুখী (Rising)' : 'Rising'}
+                        {isBn ? 'ঊর্ধ্বমুখী' : 'Rising'}
                       </span>
                     </>
                   )}
@@ -351,7 +576,7 @@ export const FarmerTools: React.FC = () => {
                     <>
                       <TrendingDown className="h-5 w-5 text-[#DC2626]" />
                       <span className="text-[#DC2626] dark:text-red-400">
-                        {isBn ? 'নিম্নমুখী (Falling)' : 'Falling'}
+                        {isBn ? 'নিম্নমুখী' : 'Falling'}
                       </span>
                     </>
                   )}
@@ -359,7 +584,7 @@ export const FarmerTools: React.FC = () => {
                     <>
                       <Minus className="h-5 w-5 text-[#D97706]" />
                       <span className="text-[#D97706] dark:text-amber-400">
-                        {isBn ? 'স্থিতিশীল (Stable)' : 'Stable'}
+                        {isBn ? 'স্থিতিশীল' : 'Stable'}
                       </span>
                     </>
                   )}
@@ -440,71 +665,71 @@ export const FarmerTools: React.FC = () => {
         </section>
       </div>
 
-      {/* Live Wholesale Comparison Table */}
+      {/* Gross Revenue vs Transport & Handling Cost vs Net Profit BarChart */}
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-              {isBn
-                ? `লাইভ পাইকারি দর তুলনা — ${selectedCommodity?.nameBn}`
-                : `Live Wholesale Comparison — ${selectedCommodity?.nameEn}`}
-            </h2>
-            <p className="text-xs text-[#475569] dark:text-slate-400">
-              {isBn
-                ? '৬টি বাজারের আজকের পাইকারি দর, খুচরা ব্যবধান এবং সর্বশেষ আপডেট'
-                : 'Today’s wholesale rate across all 6 markets, retail markup %, and freshness'}
-            </p>
-          </div>
-        </div>
+        <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+          {isBn
+            ? 'বাজারভিত্তিক মোট আয় বনাম পরিবহন ও লোডিং খরচ বনাম নিট লাভ (৳)'
+            : 'Gross Revenue vs. Entered Costs vs. Net Profit by Market (৳)'}
+        </h2>
+        <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
+          {isBn
+            ? `${selectedCommodity?.nameBn} (${effectiveKg.toLocaleString()} কেজি)-এর জন্য রিয়েল-টাইম তুলনা`
+            : `Real-time comparison for ${selectedCommodity?.nameEn} (${effectiveKg.toLocaleString()} kg)`}
+        </p>
 
-        <div className="mt-4 overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-[#475569] dark:bg-slate-900 dark:text-slate-400">
-              <tr>
-                <th className="px-4 py-3">{isBn ? 'বাজার' : 'Market'}</th>
-                <th className="px-4 py-3 text-right">{isBn ? 'পাইকারি (৳)' : 'Wholesale (৳)'}</th>
-                <th className="px-4 py-3 text-right">{isBn ? 'খুচরা (৳)' : 'Retail (৳)'}</th>
-                <th className="px-4 py-3 text-right">{isBn ? 'ব্যবধান %' : 'Gap %'}</th>
-                <th className="px-4 py-3 text-right">{isBn ? 'পরিবহন/কেজি' : 'Transport/kg'}</th>
-                <th className="px-4 py-3">{isBn ? 'সর্বশেষ আপডেট' : 'Freshness'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-              {comparisonRows.map(({ rec, market, gapPct }) => {
-                if (!market) return null;
-                return (
-                  <tr key={rec.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-3 font-medium text-[#0F172A] dark:text-[#F8FAFC]">
-                      <div>{isBn ? market.nameBn : market.nameEn}</div>
-                      <div className="text-xs text-[#475569] dark:text-slate-400">
-                        {isBn ? market.districtBn : market.districtEn}
-                      </div>
-                    </td>
-                    <td className="tabular-nums px-4 py-3 text-right font-bold text-[#059669] dark:text-emerald-400">
-                      ৳{rec.wholesalePrice}
-                    </td>
-                    <td className="tabular-nums px-4 py-3 text-right text-[#0F172A] dark:text-[#F8FAFC]">
-                      ৳{rec.retailPrice}
-                    </td>
-                    <td className="tabular-nums px-4 py-3 text-right font-semibold text-[#D97706] dark:text-amber-400">
-                      {gapPct}%
-                    </td>
-                    <td className="tabular-nums px-4 py-3 text-right text-[#475569] dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1">
-                        <Truck className="h-3.5 w-3.5" />৳{rec.transportCostPerKg.toFixed(1)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-[#475569] dark:text-slate-400">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        {rec.recordedDate}
-                      </span>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="mt-4 h-72 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={profitRankings} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke={isDark ? '#1E293B' : '#E2E8F0'}
+              />
+              <XAxis
+                dataKey="shortName"
+                tick={{ fontSize: 11, fill: isDark ? '#94A3B8' : '#475569' }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                tick={{ fontSize: 11, fill: isDark ? '#94A3B8' : '#475569' }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                  borderColor: isDark ? '#1E293B' : '#E2E8F0',
+                  borderRadius: '0.5rem',
+                  fontSize: '12px',
+                }}
+                formatter={(value, name) => [
+                  `৳${Number(value ?? 0).toLocaleString()}`,
+                  String(name),
+                ]}
+              />
+              <Legend />
+              <Bar
+                dataKey="grossRevenue"
+                name={isBn ? 'মোট আয়' : 'Gross Revenue'}
+                fill="#94A3B8"
+                radius={[4, 4, 0, 0]}
+              />
+              <Bar
+                dataKey="totalCost"
+                name={isBn ? 'পরিবহন ও লোডিং খরচ' : 'Transport & Handling'}
+                fill="#D97706"
+                radius={[4, 4, 0, 0]}
+              />
+              <Bar
+                dataKey="netProfit"
+                name={isBn ? 'নিট লাভ' : 'Net Profit'}
+                fill="#059669"
+                radius={[4, 4, 0, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </section>
     </div>

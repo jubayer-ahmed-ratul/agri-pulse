@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  ClipboardCheck,
   Eye,
   EyeOff,
   Globe,
@@ -20,6 +21,7 @@ const EMAIL_ROLE_MAP: Record<string, UserRole> = {
   'farmer@agripulse.bd': 'farmer',
   'user@agripulse.bd': 'consumer',
   'consumer@agripulse.bd': 'consumer',
+  'agent@agripulse.bd': 'agent',
   'admin@agripulse.bd': 'admin',
 };
 
@@ -54,8 +56,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
     if (!mappedRole) {
       setError(
         isBn
-          ? 'অচেনা ইমেইল। farmer@agripulse.bd, user@agripulse.bd বা admin@agripulse.bd ব্যবহার করুন।'
-          : 'Unrecognized demo email. Use farmer@agripulse.bd, user@agripulse.bd, or admin@agripulse.bd.'
+          ? 'অচেনা ইমেইল। farmer@agripulse.bd, user@agripulse.bd, agent@agripulse.bd বা admin@agripulse.bd ব্যবহার করুন।'
+          : 'Unrecognized demo email. Use farmer@agripulse.bd, user@agripulse.bd, agent@agripulse.bd, or admin@agripulse.bd.'
       );
       return;
     }
@@ -198,12 +200,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
             </div>
           </div>
 
-          {/* 3 Compact Quick Demo Buttons */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          {/* 4 Compact Quick Demo Buttons */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <button
               type="button"
               onClick={() => loginAs('farmer')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#059669] hover:bg-emerald-50/60 hover:text-[#059669] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-emerald-500"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#059669] hover:bg-emerald-50/60 hover:text-[#059669] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-emerald-500"
             >
               <Tractor className="h-3.5 w-3.5 text-[#059669]" />
               <span>{isBn ? 'কৃষক' : 'Login as Farmer'}</span>
@@ -212,7 +214,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
             <button
               type="button"
               onClick={() => loginAs('consumer')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#D97706] hover:bg-amber-50/60 hover:text-[#D97706] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-amber-500"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#D97706] hover:bg-amber-50/60 hover:text-[#D97706] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-amber-500"
             >
               <ShoppingBasket className="h-3.5 w-3.5 text-[#D97706]" />
               <span>{isBn ? 'ভোক্তা' : 'Login as User'}</span>
@@ -220,8 +222,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
 
             <button
               type="button"
+              onClick={() => loginAs('agent')}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50/50 px-3 py-2.5 text-xs font-semibold text-cyan-800 transition hover:border-cyan-500 hover:bg-cyan-100/70 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-300 dark:hover:border-cyan-500"
+            >
+              <ClipboardCheck className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
+              <span>{isBn ? 'মার্কেট এজেন্ট' : 'Login as Market Agent'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => loginAs('admin')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-semibold text-[#0F172A] transition hover:border-[#DC2626] hover:bg-red-50/60 hover:text-[#DC2626] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-red-500"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#DC2626] hover:bg-red-50/60 hover:text-[#DC2626] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-red-500"
             >
               <ShieldCheck className="h-3.5 w-3.5 text-[#DC2626]" />
               <span>{isBn ? 'অ্যাডমিন' : 'Login as Admin'}</span>
