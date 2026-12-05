@@ -435,131 +435,157 @@ export async function askMarketAssistant(req: AssistantRequest): Promise<Assista
     normalizedHistory.pop();
   }
 
-  const contents = [...normalizedHistory, { role: 'user' as const, parts: [{ text: cleanQuery }] }];
-  const initialModels = cachedWorkingModel
-    ? [cachedWorkingModel]
-    : ['gemini-2.5-flash', 'gemini-2.5-flash-lite'];
-  let lastReason = 'Network Error';
-  let saw404 = false;
-
-  const callGenerateContent = async (
-    modelId: string
-  ): Promise<{ text?: string; status?: number; reason?: string }> => {
-    const cleanModel = modelId.replace(/^models\//, '').trim();
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemInstruction }] },
-          contents,
-          generationConfig: { temperature: 0.5, maxOutputTokens: 450 },
-        }),
-      }
-    );
-
-    if (!res.ok) {
-      const errData = (await res.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
-      const errMsg = errData?.error?.message ?? `HTTP ${res.status}`;
-      console.error(`Gemini API error (${cleanModel}):`, res.status, errMsg);
-      let shortReason = errMsg.replace(/\s+/g, ' ').trim();
-      if (/api key not valid/i.test(errMsg)) shortReason = 'Invalid API Key';
-      else if (/expired/i.test(errMsg)) shortReason = 'API key expired';
-      else if (/quota|rate limit|resource_exhausted/i.test(errMsg)) shortReason = 'Quota exceeded';
-      else if (/referer|referrer/i.test(errMsg)) shortReason = 'Referrer blocked';
-      else if (shortReason.length > 45) shortReason = `${shortReason.slice(0, 42)}...`;
-      return {
-        status: res.status,
-        reason: shortReason,
-      };
+  const fetchWithTimeout = async (
+    url: string,
+    init: RequestInit,
+    timeoutMs: number
+  ): Promise<Response> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
     }
-
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-    return { text };
   };
 
-  for (const model of initialModels) {
-    try {
-      const result = await callGenerateContent(model);
-      if (result.text) {
-        cachedWorkingModel = model.replace(/^models\//, '').trim();
-        return { text: result.text, engine: 'gemini', source: 'gemini' };
+  let lastReason = 'Network Error';
+
+  try {
+    const contents = [
+      ...normalizedHistory,
+      { role: 'user' as const, parts: [{ text: cleanQuery }] },
+    ];
+
+    const callGenerateContent = async (
+      modelId: string
+    ): Promise<{ text?: string; status?: number; reason?: string }> => {
+      const cleanModel = modelId.replace(/^models\//, '').trim();
+      const res = await fetchWithTimeout(
+        `https://generativelanguage.googleapis.com/v1beta/models/${cleanModel}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig: { temperature: 0.5, maxOutputTokens: 450 },
+          }),
+        },
+        8000
+      );
+
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        const errMsg = errData?.error?.message ?? `HTTP ${res.status}`;
+        console.error(`Gemini API error (${cleanModel}):`, res.status, errMsg);
+        let shortReason = errMsg.replace(/\s+/g, ' ').trim();
+        if (/api key not valid/i.test(errMsg)) shortReason = 'Invalid API Key';
+        else if (/expired/i.test(errMsg)) shortReason = 'API key expired';
+        else if (/quota|rate limit|resource_exhausted/i.test(errMsg)) shortReason = 'Quota exceeded';
+        else if (/referer|referrer/i.test(errMsg)) shortReason = 'Referrer blocked';
+        else if (shortReason.length > 45) shortReason = `${shortReason.slice(0, 42)}...`;
+        return {
+          status: res.status,
+          reason: shortReason,
+        };
       }
-      if (result.status) {
-        lastReason = result.reason ?? `API ${result.status}`;
-        if (result.status === 404) {
+
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+      return { text };
+    };
+
+    const primaryModel = cachedWorkingModel ?? 'gemini-2.5-flash';
+    let saw404 = false;
+
+    try {
+      const primaryRes = await callGenerateContent(primaryModel);
+      if (primaryRes.text) {
+        cachedWorkingModel = primaryModel.replace(/^models\//, '').trim();
+        return { text: primaryRes.text, engine: 'gemini', source: 'gemini' };
+      }
+      if (primaryRes.status) {
+        lastReason = primaryRes.reason ?? `API ${primaryRes.status}`;
+        if (primaryRes.status === 404) {
           saw404 = true;
           cachedWorkingModel = null;
-          continue;
         }
-        break;
+      } else {
+        lastReason = 'Empty Response';
       }
-      lastReason = 'Empty Response';
     } catch (err) {
-      console.error(`Gemini API network error (${model}):`, err);
-      lastReason = 'Network Error';
+      const isTimeout = err instanceof DOMException && err.name === 'AbortError';
+      console.error(`Gemini API error (${primaryModel}):`, err);
+      lastReason = isTimeout ? 'Request Timeout' : 'Network Error';
     }
-  }
 
-  // Auto-discover active model supporting generateContent if 404 occurred
-  if (saw404) {
-    try {
-      const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-        headers: {
-          'x-goog-api-key': apiKey,
-        },
-      });
-      if (listRes.ok) {
-        const listData = (await listRes.json()) as {
-          models?: { name: string; supportedGenerationMethods?: string[] }[];
-        };
-        const excludedModelPattern = /(image|audio|tts|live|embedding|aqa|imagen|veo|robotics)/i;
-        const candidates = (listData.models ?? []).filter((m) => {
-          const cleanName = m.name.replace(/^models\//, '').trim();
-          return (
-            Boolean(m.supportedGenerationMethods?.includes('generateContent')) &&
-            /gemini-/i.test(cleanName) &&
-            !excludedModelPattern.test(cleanName)
+    // Step 2 (only on 404): try fallback flash-lite or 1 auto-discovered text model
+    if (saw404) {
+      const secondaryModel =
+        primaryModel === 'gemini-2.5-flash' ? 'gemini-2.5-flash-lite' : 'gemini-2.5-flash';
+      try {
+        const secondaryRes = await callGenerateContent(secondaryModel);
+        if (secondaryRes.text) {
+          cachedWorkingModel = secondaryModel;
+          return { text: secondaryRes.text, engine: 'gemini', source: 'gemini' };
+        }
+        if (secondaryRes.status === 404) {
+          const listRes = await fetchWithTimeout(
+            'https://generativelanguage.googleapis.com/v1beta/models',
+            { headers: { 'x-goog-api-key': apiKey } },
+            4000
           );
-        });
+          if (listRes.ok) {
+            const listData = (await listRes.json()) as {
+              models?: { name: string; supportedGenerationMethods?: string[] }[];
+            };
+            const excludedModelPattern = /(image|audio|tts|live|embedding|aqa|imagen|veo|robotics)/i;
+            const candidates = (listData.models ?? []).filter((m) => {
+              const cleanName = m.name.replace(/^models\//, '').trim();
+              return (
+                Boolean(m.supportedGenerationMethods?.includes('generateContent')) &&
+                /gemini-/i.test(cleanName) &&
+                !excludedModelPattern.test(cleanName)
+              );
+            });
+            const priorityOrder = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+            const discovered =
+              priorityOrder
+                .map((target) =>
+                  candidates.find((m) => m.name.replace(/^models\//, '').trim() === target)
+                )
+                .find(Boolean) ?? candidates[0];
 
-        const priorityOrder = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-        const orderedCandidates = [
-          ...priorityOrder
-            .map((target) =>
-              candidates.find((m) => m.name.replace(/^models\//, '').trim() === target)
-            )
-            .filter((m): m is NonNullable<typeof m> => Boolean(m)),
-          ...candidates.filter(
-            (m) => !priorityOrder.includes(m.name.replace(/^models\//, '').trim())
-          ),
-        ];
-
-        for (const candidate of orderedCandidates.slice(0, 3)) {
-          const discoveredId = candidate.name.replace(/^models\//, '').trim();
-          const retry = await callGenerateContent(discoveredId);
-          if (retry.text) {
-            cachedWorkingModel = discoveredId;
-            return { text: retry.text, engine: 'gemini', source: 'gemini' };
-          }
-          if (retry.status) {
-            lastReason = retry.reason ?? `API ${retry.status}`;
-            if (retry.status === 401 || retry.status === 403 || retry.status === 429) {
-              break;
+            if (discovered) {
+              const discoveredId = discovered.name.replace(/^models\//, '').trim();
+              const retry = await callGenerateContent(discoveredId);
+              if (retry.text) {
+                cachedWorkingModel = discoveredId;
+                return { text: retry.text, engine: 'gemini', source: 'gemini' };
+              }
+              if (retry.status) {
+                lastReason = retry.reason ?? `API ${retry.status}`;
+              }
             }
           }
+        } else if (secondaryRes.status) {
+          lastReason = secondaryRes.reason ?? `API ${secondaryRes.status}`;
         }
+      } catch (err) {
+        const isTimeout = err instanceof DOMException && err.name === 'AbortError';
+        console.error('Gemini fallback step error:', err);
+        lastReason = isTimeout ? 'Request Timeout' : 'Network Error';
       }
-    } catch (err) {
-      console.error('Gemini model auto-discovery failed:', err);
     }
+  } catch (err) {
+    console.error('Unexpected Gemini assistant error:', err);
+    lastReason = 'Unexpected Error';
   }
 
   return {

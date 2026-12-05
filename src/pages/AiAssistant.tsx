@@ -139,27 +139,45 @@ export const AiAssistant: React.FC = () => {
     if (!promptText) setInput('');
     setIsSending(true);
 
-    const res = await askMarketAI({
-      query: text,
-      language,
-      userRole: role,
-      history: nextHistory.slice(0, -1),
-      markets,
-      commodities,
-      priceRecords,
-      latestRecords,
-    });
+    try {
+      const res = await askMarketAI({
+        query: text,
+        language,
+        userRole: role,
+        history: nextHistory.slice(0, -1),
+        markets,
+        commodities,
+        priceRecords,
+        latestRecords,
+      });
 
-    const botMsg: ChatMessage = {
-      id: `a-${Date.now()}`,
-      sender: 'assistant',
-      text: res.text,
-      engine: res.engine,
-      fallbackReason: res.fallbackReason,
-    };
+      const botMsg: ChatMessage = {
+        id: `a-${Date.now()}`,
+        sender: 'assistant',
+        text: res.text,
+        engine: res.engine,
+        fallbackReason: res.fallbackReason,
+      };
 
-    setMessages((prev) => [...prev, botMsg]);
-    setIsSending(false);
+      setMessages((prev) => [...prev, botMsg]);
+    } catch (err) {
+      console.error('AiAssistant handleSend error:', err);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          sender: 'assistant',
+          text:
+            language === 'bn'
+              ? 'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
+              : 'Sorry, something went wrong while generating a response. Please try again.',
+          engine: 'statistical',
+          fallbackReason: 'Client Error',
+        },
+      ]);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleCopy = (id: string, text: string) => {

@@ -121,31 +121,48 @@ export const FloatingAiWidget: React.FC = () => {
       scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
     }, 50);
 
-    const res = await askMarketAssistant({
-      query: text,
-      language,
-      userRole: isAuthenticated ? role : 'visitor',
-      history: messages.slice(-6).map((m) => ({ sender: m.sender, text: m.text })),
-      markets,
-      commodities,
-      priceRecords,
-      latestRecords,
-    });
+    try {
+      const res = await askMarketAssistant({
+        query: text,
+        language,
+        userRole: isAuthenticated ? role : 'visitor',
+        history: messages.slice(-6).map((m) => ({ sender: m.sender, text: m.text })),
+        markets,
+        commodities,
+        priceRecords,
+        latestRecords,
+      });
 
-    const botMsg: WidgetMessage = {
-      id: `a-${Date.now()}`,
-      sender: 'assistant',
-      text: res.text,
-      engine: res.engine,
-      fallbackReason: res.fallbackReason,
-    };
+      const botMsg: WidgetMessage = {
+        id: `a-${Date.now()}`,
+        sender: 'assistant',
+        text: res.text,
+        engine: res.engine,
+        fallbackReason: res.fallbackReason,
+      };
 
-    setMessages((prev) => [...prev, botMsg]);
-    setIsSending(false);
-
-    setTimeout(() => {
-      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-    }, 50);
+      setMessages((prev) => [...prev, botMsg]);
+    } catch (err) {
+      console.error('FloatingAiWidget handleSend error:', err);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          sender: 'assistant',
+          text:
+            language === 'bn'
+              ? 'দুঃখিত, এই মুহূর্তে উত্তর তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন।'
+              : 'Sorry, something went wrong while generating a response. Please try again.',
+          engine: 'statistical',
+          fallbackReason: 'Client Error',
+        },
+      ]);
+    } finally {
+      setIsSending(false);
+      setTimeout(() => {
+        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+      }, 50);
+    }
   };
 
   return (
