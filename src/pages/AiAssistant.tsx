@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy, RotateCcw, Send, Sparkles } from 'lucide-react';
+import { Check, Copy, RotateCcw, Send } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { askMarketAI, getActiveGeminiKey } from '../services/geminiService';
+import { askMarketAI } from '../services/geminiService';
 
 interface ChatMessage {
   id: string;
@@ -193,8 +193,6 @@ export const AiAssistant: React.FC = () => {
     }
   };
 
-  const hasGeminiKey = Boolean(getActiveGeminiKey());
-
   return (
     <div className="mx-auto flex h-[calc(100vh-7.5rem)] max-w-4xl flex-col rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111827]">
       {/* Top Chat Header */}
@@ -204,15 +202,9 @@ export const AiAssistant: React.FC = () => {
             <RobotAvatar className="h-6 w-6" />
           </span>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                AgriPulse AI
-              </h1>
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
-                <Sparkles className="h-3 w-3" />
-                {hasGeminiKey ? 'Gemini Live AI' : 'Offline Statistical Engine'}
-              </span>
-            </div>
+            <h1 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+              AgriPulse AI
+            </h1>
             <p className="text-xs text-[#475569] dark:text-slate-400">
               {isBn
                 ? `${markets.length}টি বাজার ও ${priceRecords.length}টি লাইভ রেকর্ডের সাথে সংযুক্ত`
@@ -287,14 +279,7 @@ export const AiAssistant: React.FC = () => {
                   <div>{msg.text}</div>
 
                   {msg.sender === 'assistant' && (
-                    <div className="mt-2 flex items-center justify-between gap-4 border-t border-slate-200/70 pt-1.5 text-[10px] text-[#475569] dark:border-slate-800 dark:text-slate-400">
-                      <span>
-                        {msg.engine === 'gemini'
-                          ? 'Gemini Live AI'
-                          : msg.fallbackReason
-                            ? `Offline Statistical Engine (${msg.fallbackReason})`
-                            : 'Offline Statistical Engine'}
-                      </span>
+                    <div className="mt-2 flex items-center justify-end border-t border-slate-200/70 pt-1.5 text-[10px] text-[#475569] dark:border-slate-800 dark:text-slate-400">
                       <button
                         onClick={() => handleCopy(msg.id, msg.text)}
                         className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-slate-200/70 dark:hover:bg-slate-800"

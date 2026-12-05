@@ -184,9 +184,10 @@ export const FloatingAiWidget: React.FC = () => {
             </span>
             <div>
               <div className="text-sm font-bold leading-tight">AgriPulse AI</div>
-              <div className="flex items-center gap-1.5 text-[10px] text-emerald-200">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                <span>{getActiveGeminiKey() ? 'Gemini Live AI' : 'Offline Statistical Engine'}</span>
+              <div className="text-[10px] text-emerald-100/90">
+                {isBn
+                  ? `${markets.length}টি বাজার ও ${priceRecords.length}টি রেকর্ড`
+                  : `${markets.length} markets & ${priceRecords.length} live records`}
               </div>
             </div>
           </div>
@@ -243,11 +244,6 @@ export const FloatingAiWidget: React.FC = () => {
                 }`}
               >
                 {msg.text}
-                {msg.sender === 'assistant' && msg.fallbackReason && (
-                  <div className="mt-1 text-[10px] opacity-65">
-                    Offline Statistical Engine ({msg.fallbackReason})
-                  </div>
-                )}
               </div>
             </div>
           ))}
