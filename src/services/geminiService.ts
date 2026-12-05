@@ -166,6 +166,23 @@ function computeLiveAnomalies(
     .sort((a, b) => b.spikePct - a.spikePct);
 }
 
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function matchesCommodityKeyword(text: string, keyword: string): boolean {
+  const kw = normalizeBanglaText(keyword).toLowerCase().trim();
+  if (kw.length < 3) return false;
+  const escaped = escapeRegExp(kw);
+  if (/^[a-z0-9\s-]+$/i.test(kw)) {
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?:$|[^a-z0-9])`, 'i').test(text);
+  }
+  return new RegExp(
+    `(?:^|[\\s,।?!;:'"()\\-])${escaped}(?:$|[\\s,।?!;:'"()\\-]|ের|কে|র|তে|য়|ে)`,
+    'i'
+  ).test(text);
+}
+
 function runLocalStatisticalAssistant(req: AssistantRequest): string {
   const normalizedQ = normalizeBanglaText(req.query);
   const q = normalizedQ.toLowerCase();
@@ -233,6 +250,14 @@ function runLocalStatisticalAssistant(req: AssistantRequest): string {
       : "You're very welcome! Let me know anytime you need live market rates or profit insights.";
   }
 
+  // 0. Guard against very short / ambiguous inputs (e.g. "m", "...")
+  const alphanumericOnly = q.replace(/[^a-z0-9\u0980-\u09FF]/gi, '');
+  if (alphanumericOnly.length < 2) {
+    return useBn
+      ? 'আপনি কোন পণ্যের বাজারদর বা কোন বিষয়ে জানতে চাচ্ছেন? একটু বিস্তারিত বললে সাহায্য করতে পারব!'
+      : "Could you tell me a bit more about what you'd like to know—market prices, net profit, or farming advice?";
+  }
+
   // 2. Commodity Lookup (checking current query + recent history for follow-ups)
   const searchSpace = [
     q,
@@ -243,9 +268,9 @@ function runLocalStatisticalAssistant(req: AssistantRequest): string {
     matchedCommodity = req.commodities.find((c) => {
       const keys = COMMODITY_KEYWORDS[c.id] ?? [];
       return (
-        text.includes(c.nameEn.toLowerCase()) ||
-        text.includes(normalizeBanglaText(c.nameBn)) ||
-        keys.some((k) => text.includes(normalizeBanglaText(k)))
+        matchesCommodityKeyword(text, c.nameEn) ||
+        matchesCommodityKeyword(text, c.nameBn) ||
+        keys.some((k) => matchesCommodityKeyword(text, k))
       );
     });
     if (matchedCommodity) break;
@@ -335,8 +360,8 @@ function runLocalStatisticalAssistant(req: AssistantRequest): string {
   }
 
   return useBn
-    ? 'আমি আপনার কথাটি বুঝতে পেরেছি! কৃষি বাজারদর, কোন বাজারে বিক্রি করলে বেশি লাভ হবে, অথবা সাশ্রয়ী বাজার নিয়ে কোনো প্রশ্ন থাকলে আমাকে বলতে পারেন।'
-    : "I'm here to help! Feel free to ask me about today's crop prices, where farmers can earn the highest net profit, or which market offers the best grocery savings.";
+    ? 'আপনি কোন পণ্যের বাজারদর বা কোন বিষয়ে জানতে চাচ্ছেন? একটু বিস্তারিত বললে সাহায্য করতে পারব!'
+    : "Could you tell me a bit more about what you'd like to know—market prices, net profit, or farming advice?";
 }
 
 export async function askMarketAssistant(req: AssistantRequest): Promise<AssistantResponse> {
