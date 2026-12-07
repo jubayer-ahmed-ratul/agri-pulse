@@ -163,15 +163,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [role, setRoleState] = useState<UserRole>(initialAuth.role);
 
   const navigate = useCallback((path: string, replace = false) => {
-    const next = normalizePath(path);
-    if (normalizePath(window.location.pathname) !== next) {
+    const [rawPathname, rawSearch] = path.split('?');
+    const nextPathname = normalizePath(rawPathname);
+    const fullUrl = rawSearch ? `${nextPathname}?${rawSearch}` : nextPathname;
+    const currentFull = `${normalizePath(window.location.pathname)}${window.location.search}`;
+    if (currentFull !== fullUrl) {
       if (replace) {
-        window.history.replaceState(null, '', next);
+        window.history.replaceState(null, '', fullUrl);
       } else {
-        window.history.pushState(null, '', next);
+        window.history.pushState(null, '', fullUrl);
       }
     }
-    setCurrentPath(next);
+    setCurrentPath(nextPathname);
   }, []);
 
   useEffect(() => {

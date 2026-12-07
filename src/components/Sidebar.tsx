@@ -7,7 +7,6 @@ import {
   ClipboardCheck,
   Database,
   Flag,
-  Info,
   LayoutDashboard,
   LineChart,
   LogOut,
@@ -65,13 +64,11 @@ export const ROLE_PROFILE_META: Record<
 interface SidebarProps {
   collapsed: boolean;
   onCloseMobile: () => void;
-  onOpenDemoModal: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   collapsed,
   onCloseMobile,
-  onOpenDemoModal,
 }) => {
   const { role, setRole, logout, activeNav, setActiveNav, navigate, language, latestRecords } = useApp();
   const isBn = language === 'bn';
@@ -264,14 +261,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         <div className="grid grid-cols-1 gap-2">
-          <button
-            onClick={onOpenDemoModal}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
-          >
-            <Info className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>{isBn ? 'ডেমো স্কোপ' : 'Demo Scope'}</span>}
-          </button>
-
           <button
             onClick={logout}
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-black/20 px-3 py-2 text-xs font-semibold text-emerald-100 transition hover:bg-black/35 hover:text-white"

@@ -1,33 +1,9 @@
 import { Commodity, Language, Market, PriceRecord, UserRole } from '../data/marketData';
 
-const SESSION_KEY_GEMINI = 'agripulse_gemini_byok_v1';
 const MAX_PROMPT_LENGTH = 600;
 let cachedWorkingModel: string | null = null;
 
-export function getSessionGeminiKey(): string {
-  try {
-    return sessionStorage.getItem(SESSION_KEY_GEMINI) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-export function setSessionGeminiKey(key: string): void {
-  try {
-    const clean = key.trim();
-    if (clean) {
-      sessionStorage.setItem(SESSION_KEY_GEMINI, clean);
-    } else {
-      sessionStorage.removeItem(SESSION_KEY_GEMINI);
-    }
-  } catch {
-    // Ignore sessionStorage errors
-  }
-}
-
 export function getActiveGeminiKey(): string {
-  const byok = getSessionGeminiKey();
-  if (byok) return byok;
   const envKey = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
   return envKey?.trim() ?? '';
 }

@@ -1,6 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  Bell,
   Globe,
   LogOut,
   Menu,
@@ -11,39 +10,25 @@ import {
   Sun,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { DemoScopeModal } from './DemoScopeModal';
 import { ROLE_PROFILE_META, Sidebar } from './Sidebar';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     role,
     logout,
-    setActiveNav,
     searchQuery,
     setSearchQuery,
     language,
     toggleLanguage,
     theme,
     toggleTheme,
-    latestRecords,
   } = useApp();
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isDemoOpen, setIsDemoOpen] = useState(false);
 
   const isBn = language === 'bn';
   const meta = ROLE_PROFILE_META[role];
-
-  const anomalyCount = useMemo(() => {
-    return latestRecords.filter((r) => {
-      const gapPct =
-        r.wholesalePrice > 0
-          ? ((r.retailPrice - r.wholesalePrice) / r.wholesalePrice) * 100
-          : 0;
-      return Boolean(r.isAnomaly || gapPct >= 38);
-    }).length;
-  }, [latestRecords]);
 
   return (
     <div className="flex min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F8FAFC]">
@@ -57,7 +42,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           <Sidebar
             collapsed={collapsed}
             onCloseMobile={() => setMobileOpen(false)}
-            onOpenDemoModal={() => setIsDemoOpen(true)}
           />
         </div>
       </aside>
@@ -73,7 +57,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             <Sidebar
               collapsed={false}
               onCloseMobile={() => setMobileOpen(false)}
-              onOpenDemoModal={() => setIsDemoOpen(true)}
             />
           </aside>
         </div>
@@ -140,20 +123,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               )}
             </button>
 
-            {/* Anomaly Notification Bell (for consumer & admin, or AI for farmer) */}
-            <button
-              onClick={() => setActiveNav(role === 'farmer' ? 'ai-assistant' : 'anomalies')}
-              className="relative rounded-full border border-slate-200 bg-white p-2 text-[#475569] shadow-sm transition hover:bg-slate-50 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300 dark:hover:bg-slate-800"
-              aria-label="Price anomaly alerts"
-            >
-              <Bell className="h-4 w-4" />
-              {anomalyCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#DC2626] text-[10px] font-bold text-white">
-                  {anomalyCount}
-                </span>
-              )}
-            </button>
-
             {/* Logout / Switch Account */}
             <button
               onClick={logout}
@@ -165,21 +134,18 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </button>
 
             {/* User Avatar */}
-            <button
-              onClick={() => setIsDemoOpen(true)}
+            <div
               className="flex h-8 w-8 items-center justify-center rounded-full bg-[#059669] text-xs font-bold text-white shadow-sm ring-2 ring-emerald-100 dark:ring-emerald-900/40"
               title={isBn ? meta.nameBn : meta.nameEn}
             >
               {meta.initials}
-            </button>
+            </div>
           </div>
         </header>
 
         {/* Page Body */}
         <main className="flex-1 p-4 sm:p-6">{children}</main>
       </div>
-
-      <DemoScopeModal isOpen={isDemoOpen} onClose={() => setIsDemoOpen(false)} />
     </div>
   );
 };

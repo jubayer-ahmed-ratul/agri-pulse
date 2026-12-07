@@ -166,13 +166,13 @@ export const FloatingAiWidget: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div className="pointer-events-none fixed bottom-6 right-6 z-50 flex flex-col items-end">
       {/* Expandable Quick-Chat Popover Card */}
       <div
-        className={`mb-3 flex max-h-[520px] w-[360px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all duration-200 dark:border-slate-800 dark:bg-[#111827] sm:w-[400px] ${
+        className={`flex max-h-[520px] w-[360px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl transition-all duration-200 dark:border-slate-800 dark:bg-[#111827] sm:w-[400px] ${
           isOpen
-            ? 'pointer-events-auto scale-100 opacity-100'
-            : 'pointer-events-none h-0 scale-95 opacity-0'
+            ? 'pointer-events-auto mb-3 scale-100 opacity-100'
+            : 'pointer-events-none mb-0 h-0 scale-95 border-0 opacity-0'
         }`}
         aria-hidden={!isOpen}
       >
@@ -282,8 +282,9 @@ export const FloatingAiWidget: React.FC = () => {
 
       {/* Floating Action Button */}
       <button
+        type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xl transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95"
+        className="pointer-events-auto relative flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-emerald-600 text-white shadow-xl transition-all hover:scale-105 hover:bg-emerald-700 active:scale-95"
         aria-label="AgriPulse AI"
         title="AgriPulse AI"
       >

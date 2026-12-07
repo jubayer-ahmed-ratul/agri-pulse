@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  BarChart3,
   Bell,
   CheckCircle2,
   Clock,
@@ -8,7 +9,6 @@ import {
   Plus,
   Search,
   ShoppingBasket,
-  Sparkles,
   Trash2,
   Wallet,
 } from 'lucide-react';
@@ -926,7 +926,7 @@ export const ConsumerTools: React.FC = () => {
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
-              <Sparkles className="h-4 w-4" />
+              <BarChart3 className="h-4 w-4" />
             </span>
             <div>
               <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">

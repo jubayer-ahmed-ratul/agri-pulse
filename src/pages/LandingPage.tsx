@@ -1,21 +1,16 @@
 import React, { useMemo } from 'react';
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
-  BarChart3,
-  Bot,
   Calculator,
-  CheckCircle2,
   ClipboardCheck,
-  Database,
-  Flag,
-  LineChart,
+  MapPin,
   ShieldCheck,
   ShoppingBasket,
-  Snowflake,
+  Sprout,
   Store,
   Tractor,
+  TrendingUp,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PublicNavbar } from '../components/PublicNavbar';
@@ -24,20 +19,17 @@ import { PublicFooter } from '../components/PublicFooter';
 interface LandingPageProps {
   onOpenSignIn: () => void;
   onOpenDirectory: () => void;
-  onOpenProcess: () => void;
+  onOpenProcess?: () => void;
 }
 
 const HERO_IMG =
   'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=1800&q=80';
 const PROBLEM_IMG =
   'https://images.unsplash.com/photo-1488459716781-31db52582fe9?auto=format&fit=crop&w=1200&q=80';
-const VISION_IMG =
-  'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=1800&q=80';
 
 export const LandingPage: React.FC<LandingPageProps> = ({
   onOpenSignIn,
   onOpenDirectory,
-  onOpenProcess,
 }) => {
   const {
     language,
@@ -45,7 +37,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     commodities,
     priceRecords,
     latestRecords,
-    dataSource,
+    isAuthenticated,
+    navigate,
     loginAs,
     setActiveNav,
   } = useApp();
@@ -111,6 +104,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   }, [priceRecords, latestRecords, commodities, marketMap]);
 
   const handleOpenRoleDashboard = (role: 'farmer' | 'consumer' | 'agent' | 'admin') => {
+    if (!isAuthenticated) {
+      navigate(`/login?role=${role}`);
+      return;
+    }
     loginAs(role);
     setActiveNav('overview');
   };
@@ -153,7 +150,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </button>
 
                   <a
-                    href="#mission"
+                    href="#about-us"
                     className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3.5 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20"
                   >
                     <span>{isBn ? 'আমাদের লক্ষ্য জানুন' : 'Discover Our Mission'}</span>
@@ -164,19 +161,242 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* Section 03 — The Problem (Asymmetric Split + 3 Editorial Blocks) */}
-        <section className="mx-auto w-11/12 max-w-11/12">
-          <div className="grid items-center gap-10 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <div className="overflow-hidden rounded-3xl border border-slate-200 shadow-sm dark:border-slate-800">
-                <img
-                  src={PROBLEM_IMG}
-                  alt="Agricultural wholesale supply chain"
-                  className="h-80 w-full object-cover sm:h-[440px]"
-                />
+        {/* Section 02.5 — Storytelling About Us (Mobile Mockup + Narrative) */}
+        <section id="about-us" className="mx-auto w-11/12 max-w-11/12">
+          <div className="grid items-center gap-12 lg:grid-cols-12">
+            {/* Left Column — Realistic Mobile Mockup with Hand-Tap Interaction */}
+            <div className="relative flex justify-center lg:col-span-5">
+              {/* Subtle Emerald Ambient Glow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -inset-4 rounded-full bg-emerald-500/15 blur-3xl dark:bg-emerald-500/20"
+              />
+
+              {/* Floating Micro-Card Top-Left */}
+              <div className="pointer-events-none absolute -left-2 top-8 z-20 hidden rounded-2xl border border-emerald-200/80 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur dark:border-emerald-900/60 dark:bg-[#111827]/95 sm:flex sm:items-center sm:gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] dark:bg-emerald-950/70 dark:text-emerald-400">
+                  <MapPin className="h-4 w-4" />
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {isBn ? '৬৪ জেলা সংযুক্ত' : '64 Districts Connected'}
+                  </div>
+                  <div className="text-[10px] text-[#475569] dark:text-slate-400">
+                    {isBn ? '৮টি বিভাগীয় কভারেজ' : 'All 8 BD Divisions'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Floating Micro-Card Bottom-Left */}
+              <div className="pointer-events-none absolute -left-3 bottom-14 z-20 hidden rounded-2xl border border-slate-200/90 bg-white/95 px-3.5 py-2.5 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-[#111827]/95 sm:flex sm:items-center sm:gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-[#D97706] dark:bg-amber-950/60 dark:text-amber-400">
+                  <TrendingUp className="h-4 w-4" />
+                </span>
+                <div>
+                  <div className="text-xs font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {isBn ? 'খামার-টু-বাজার সিঙ্ক' : 'Real-Time Farm-to-Market Sync'}
+                  </div>
+                  <div className="text-[10px] text-[#475569] dark:text-slate-400">
+                    {isBn ? 'যাচাইকৃত দৈনিক মূল্য' : 'Verified Daily Wholesale & Retail'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Smartphone Frame */}
+              <div className="relative z-10 w-[285px] rounded-[2.5rem] bg-slate-950 p-2.5 shadow-[0_24px_60px_-15px_rgba(5,150,105,0.28)] ring-1 ring-slate-800 sm:w-[305px]">
+                {/* Speaker Notch / Dynamic Island */}
+                <div className="mx-auto mb-2 flex h-5 w-24 items-center justify-center rounded-full bg-slate-900 ring-1 ring-slate-800">
+                  <span className="h-1.5 w-10 rounded-full bg-slate-700" />
+                </div>
+
+                {/* Phone Screen — Strict Single-Language Mini-Dashboard */}
+                <div className="relative overflow-hidden rounded-[2rem] bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1120] dark:text-[#F8FAFC]">
+                  <div className="space-y-3 p-4">
+                    {/* App Top Bar */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#059669] text-white">
+                          <Sprout className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="text-xs font-extrabold tracking-tight">
+                          {isBn ? 'অ্যাগ্রিপালস' : 'AgriPulse'}
+                        </span>
+                      </div>
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-[#059669] dark:bg-emerald-950/70 dark:text-emerald-300">
+                        {isBn ? '৬৪ জেলা' : '64 Districts'}
+                      </span>
+                    </div>
+
+                    {/* Net Profit Highlight Card */}
+                    <div className="rounded-2xl bg-gradient-to-br from-[#071617] via-[#0B2D2A] to-[#0F5C51] p-3.5 text-white shadow-sm">
+                      <div className="flex items-center justify-between text-[10px] text-emerald-200">
+                        <span>{isBn ? 'নিট মুনাফা (৫০০ কেজি)' : 'Net Profit (500 kg)'}</span>
+                        <span className="rounded bg-white/15 px-1.5 py-0.5 font-bold tabular-nums text-white">
+                          {isBn ? '+৳১৪,২০০' : '+৳14,200'}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 text-lg font-extrabold tabular-nums">
+                        {isBn ? '৳৪২,৫০০ নিট আয়' : '৳42,500 Net Return'}
+                      </div>
+                      <div className="mt-1 text-[10px] text-emerald-100/80">
+                        {isBn
+                          ? 'মহাস্থানগড় বনাম কারওয়ান বাজার'
+                          : 'Mahasthangarh vs. Karwan Bazar'}
+                      </div>
+                    </div>
+
+                    {/* Today's Top Market Rates */}
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#475569] dark:text-slate-400">
+                        <span>{isBn ? 'আজকের শীর্ষ বাজারদর' : "Today's Top Market Rates"}</span>
+                        <span className="text-[#059669]">{isBn ? 'লাইভ' : 'LIVE'}</span>
+                      </div>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+                          <div>
+                            <div className="font-bold">
+                              {isBn ? 'কারওয়ান বাজার' : 'Karwan Bazar'}
+                            </div>
+                            <div className="text-[10px] text-[#475569] dark:text-slate-400">
+                              {isBn ? 'পেঁয়াজ · ঢাকা' : 'Onion · Dhaka'}
+                            </div>
+                          </div>
+                          <div className="text-right tabular-nums">
+                            <div className="font-bold text-[#059669]">
+                              {isBn ? '৳৭৮/কেজি' : '৳78/kg'}
+                            </div>
+                            <div className="text-[9px] text-[#475569] dark:text-slate-400">
+                              {isBn ? 'পাইকারি' : 'Wholesale'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+                          <div>
+                            <div className="font-bold">
+                              {isBn ? 'খাতুনগঞ্জ' : 'Khatunganj'}
+                            </div>
+                            <div className="text-[10px] text-[#475569] dark:text-slate-400">
+                              {isBn ? 'আলু · চট্টগ্রাম' : 'Potato · Chattogram'}
+                            </div>
+                          </div>
+                          <div className="text-right tabular-nums">
+                            <div className="font-bold text-[#059669]">
+                              {isBn ? '৳৪২/কেজি' : '৳42/kg'}
+                            </div>
+                            <div className="text-[9px] text-[#475569] dark:text-slate-400">
+                              {isBn ? 'সর্বনিম্ন খুচরা' : 'Lowest Retail'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+                          <div>
+                            <div className="font-bold">
+                              {isBn ? 'দিনাজপুর বাহাদুর' : 'Dinajpur Bahadur'}
+                            </div>
+                            <div className="text-[10px] text-[#475569] dark:text-slate-400">
+                              {isBn ? 'মিনিকেট চাল · রংপুর' : 'Miniket Rice · Rangpur'}
+                            </div>
+                          </div>
+                          <div className="text-right tabular-nums">
+                            <div className="font-bold text-[#D97706]">
+                              {isBn ? '৳৬৬/কেজি' : '৳66/kg'}
+                            </div>
+                            <div className="text-[9px] text-[#475569] dark:text-slate-400">
+                              {isBn ? 'উৎপাদন মোকাম' : 'Origin Hub'}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Active CTA Button */}
+                    <div className="flex items-center justify-center rounded-xl bg-[#059669] px-3 py-2.5 text-[11px] font-bold text-white shadow-md">
+                      <span>{isBn ? 'সেরা বাজার তুলনা করুন' : 'Compare Best Market'}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
+            {/* Right Column — Storytelling Narrative ("About Us" / Our Mission) */}
+            <div className="lg:col-span-7">
+              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#059669] dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-400">
+                {isBn ? 'আমাদের গল্প' : 'ABOUT AGRIPULSE'}
+              </span>
+
+              <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-4xl sm:leading-tight">
+                {isBn
+                  ? 'বাংলাদেশের মাঠের ফসল আর বাজারের দামের মাঝে তথ্যের সেতুবন্ধন'
+                  : "Bridging the Information Gap Between Bangladesh's Fields and Markets"}
+              </h2>
+
+              <div className="mt-5 space-y-4 text-sm leading-relaxed text-[#475569] dark:text-slate-300 sm:text-base">
+                <p>
+                  {isBn
+                    ? 'প্রতিদিন বাংলাদেশের লাখো ক্ষুদ্র কৃষক পাশের জেলার আসল পাইকারি দর না জেনেই ফসল বিক্রি করতে বাধ্য হন। অন্যদিকে, তথ্যের অস্পষ্টতা এবং মধ্যস্বত্বভোগীদের অতিরিক্ত মুনাফার কারণে শহরের সাধারণ ক্রেতাদের নিত্যপণ্যের জন্য বেশি দাম গুনতে হয়।'
+                    : 'Every day across Bangladesh, smallholder farmers harvest their crops without knowing real wholesale prices in neighboring districts—forcing them to accept unfair farm-gate offers. Meanwhile, everyday buyers in cities pay inflated retail prices driven by opaque middleman markups.'}
+                </p>
+                <p>
+                  {isBn
+                    ? 'AgriPulse এই চিত্র বদলে দিতে তৈরি হয়েছে। স্ক্রিনে মাত্র একটি ট্যাপেই কৃষক গাড়িভাড়া বাদ দিয়ে কোন বাজারে বিক্রি করলে নিট লাভ সবচেয়ে বেশি হবে তা দেখতে পারেন, আর ক্রেতারা ৬৪ জেলার মধ্যে নিজেদের নিকটতম ও সবচেয়ে সাশ্রয়ী বাজার খুঁজে নিতে পারেন।'
+                    : 'AgriPulse exists to put market power back into their hands. With a single tap, farmers can compare verified wholesale rates and transport-adjusted net profits across districts, while buyers can locate their nearest market, track fair retail prices, and save on every basket.'}
+                </p>
+              </div>
+
+              {/* 3 Concise Impact Pillars */}
+              <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
+                    <Tractor className="h-4 w-4" />
+                  </span>
+                  <h3 className="mt-3 text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {isBn ? 'কৃষকের সরাসরি ক্ষমতায়ন' : 'Direct Farmer Empowerment'}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
+                    {isBn
+                      ? 'পরিবহন খরচ বাদে সঠিক নিট লাভ হিসাব করে সেরা বাজার নির্বাচন।'
+                      : 'Transport-adjusted net profit insights before leaving the farm.'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
+                    <ShieldCheck className="h-4 w-4" />
+                  </span>
+                  <h3 className="mt-3 text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {isBn ? 'যাচাইকৃত মাঠ পর্যায়ের তথ্য' : 'Verified Field Data'}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
+                    {isBn
+                      ? 'বাজার এজেন্টদের দৈনিক রিপোর্ট ও >২৫% স্পাইক সতর্কতা।'
+                      : 'Daily agent-verified rates with >25% price spike monitoring.'}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
+                    <MapPin className="h-4 w-4" />
+                  </span>
+                  <h3 className="mt-3 text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {isBn ? '৬৪ জেলার বাজার স্বচ্ছতা' : '64-District Transparency'}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
+                    {isBn
+                      ? 'রংপুর থেকে চট্টগ্রাম—সব জেলার ক্রেতা ও বিক্রেতার জন্য উন্মুক্ত তথ্য।'
+                      : 'Nationwide district filtering and nearest-market retail discovery.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 03 — The Challenge Behind Every Market Price (Zig-Zag: Text Left, Image Right) */}
+        <section id="challenge" className="mx-auto w-11/12 max-w-11/12">
+          <div className="grid items-center gap-10 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               <div>
                 <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
@@ -193,7 +413,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               <div className="space-y-5 border-t border-slate-200 pt-5 dark:border-slate-800">
                 <div className="flex gap-4 border-l-2 border-[#059669] pl-4">
-                  <span className="tabular-nums text-sm font-bold text-[#059669]">01</span>
+                  <span className="tabular-nums text-sm font-bold text-[#059669]">
+                    {isBn ? '০১' : '01'}
+                  </span>
                   <div>
                     <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                       {isBn ? 'ন্যায্য মূল্যের জন্য কৃষকের সংগ্রাম' : 'Farmers Struggle for Fair Prices'}
@@ -207,7 +429,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
 
                 <div className="flex gap-4 border-l-2 border-[#D97706] pl-4">
-                  <span className="tabular-nums text-sm font-bold text-[#D97706]">02</span>
+                  <span className="tabular-nums text-sm font-bold text-[#D97706]">
+                    {isBn ? '০২' : '02'}
+                  </span>
                   <div>
                     <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                       {isBn ? 'মূল্য তথ্যের ব্যবধান' : 'Price Information Gaps'}
@@ -221,7 +445,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
 
                 <div className="flex gap-4 border-l-2 border-[#DC2626] pl-4">
-                  <span className="tabular-nums text-sm font-bold text-[#DC2626]">03</span>
+                  <span className="tabular-nums text-sm font-bold text-[#DC2626]">
+                    {isBn ? '০৩' : '03'}
+                  </span>
                   <div>
                     <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                       {isBn ? 'ভোক্তাদের ক্রমবর্ধমান ব্যয়' : 'Consumers Face Rising Costs'}
@@ -235,225 +461,274 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </div>
               </div>
             </div>
+
+            <div className="lg:col-span-5">
+              <div className="overflow-hidden rounded-3xl border border-slate-200 shadow-sm dark:border-slate-800">
+                <img
+                  src={PROBLEM_IMG}
+                  alt={
+                    isBn
+                      ? 'কৃষি পাইকারি সরবরাহ শৃঙ্খল'
+                      : 'Agricultural wholesale supply chain'
+                  }
+                  className="h-80 w-full object-cover sm:h-[440px]"
+                />
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Section 04 — Why Market Transparency Matters (#mission) */}
-        <section id="mission" className="mx-auto w-11/12 max-w-11/12">
-          <div className="rounded-3xl border border-emerald-200/70 bg-emerald-50/60 p-8 dark:border-emerald-900/50 dark:bg-emerald-950/20 sm:p-12">
-            <div className="max-w-3xl">
-              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-                {isBn ? 'স্বচ্ছ বাজার সবার জন্যই কল্যাণকর' : 'A Transparent Market Benefits Everyone'}
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-[#475569] dark:text-slate-300 sm:text-base">
-                {isBn
-                  ? 'যখন সঠিক বাজার তথ্য সবার জন্য সহজলভ্য হয়, তখন কৃষকরা বুদ্ধিমান বিক্রয় সিদ্ধান্ত নিতে পারেন, ভোক্তারা কেনাকাটার আগে দাম তুলনা করতে পারেন এবং সবাই কৃষি সরবরাহ শৃঙ্খল সম্পর্কে স্পষ্ট ধারণা পান।'
-                  : 'When accurate market information becomes accessible, farmers can make smarter selling decisions, consumers can compare prices before shopping, and everyone gains a clearer understanding of the agricultural supply chain.'}
-              </p>
-            </div>
+        {/* Section 04 — How Our System Works (3-Step Visual Workflow) */}
+        <section id="how-it-works" className="mx-auto w-11/12 max-w-11/12">
+          <div className="mx-auto max-w-3xl text-center">
+            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-[11px] font-bold uppercase tracking-widest text-[#059669] dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-400">
+              {isBn ? 'আমাদের সিস্টেম কীভাবে কাজ করে' : 'HOW OUR SYSTEM WORKS'}
+            </span>
+            <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-4xl sm:leading-tight">
+              {isBn
+                ? 'আমাদের সিস্টেম কীভাবে কাজ করে — ফসল তোলা থেকে স্বচ্ছ বাজারদর পর্যন্ত'
+                : 'How Our System Works — From Harvest to Transparent Market Price'}
+            </h2>
+          </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                {
-                  en: 'Fairer Selling Opportunities',
-                  bn: 'ন্যায্য বিক্রয়ের সুযোগ',
-                },
-                {
-                  en: 'Smarter Buying Decisions',
-                  bn: 'সাশ্রয়ী ক্রয় সিদ্ধান্ত',
-                },
-                {
-                  en: 'Better Price Awareness',
-                  bn: 'সঠিক মূল্য সচেতনতা',
-                },
-                {
-                  en: 'Data-Driven Market Insights',
-                  bn: 'তথ্যনির্ভর বাজার বিশ্লেষণ',
-                },
-              ].map((pillar) => (
-                <div
-                  key={pillar.en}
-                  className="flex items-center gap-3 rounded-2xl border border-emerald-200/80 bg-white p-4 shadow-sm dark:border-emerald-900/60 dark:bg-[#111827]"
-                >
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-[#059669]" />
-                  <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                    {isBn ? pillar.bn : pillar.en}
+          <div className="relative mt-12">
+            {/* Desktop Connecting Progress Line */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[16%] right-[16%] top-12 hidden h-0.5 bg-gradient-to-r from-emerald-200 via-[#059669] to-emerald-200 dark:from-emerald-900/60 dark:via-emerald-500/70 dark:to-emerald-900/60 lg:block"
+            />
+
+            <div className="relative z-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
+              {/* Step 01 */}
+              <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-slate-800 dark:bg-[#111827] dark:hover:border-emerald-800">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-4 ring-white dark:bg-emerald-950/70 dark:text-emerald-400 dark:ring-[#111827]">
+                    <ClipboardCheck className="h-6 w-6" />
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {isBn ? 'ধাপ ০১' : 'Step 01'}
                   </span>
                 </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Section 05 — Meet AgriPulse */}
-        <section className="mx-auto w-11/12 max-w-11/12">
-          <div className="grid items-center gap-8 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:grid-cols-12 lg:p-12">
-            <div className="space-y-4 lg:col-span-7">
-              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-                {isBn ? 'পরিচিত হোন AgriPulse-এর সাথে' : 'Introducing AgriPulse'}
-              </h2>
-              <p className="text-sm leading-relaxed text-[#475569] dark:text-slate-300 sm:text-base">
-                {isBn
-                  ? 'AgriPulse হলো একটি তথ্যনির্ভর কৃষি বাজার বিশ্লেষণ প্ল্যাটফর্ম, যা কৃষক ও ভোক্তাদের মধ্যকার তথ্যের দূরত্ব কমাতে তৈরি। বাজার দর, বিশ্লেষণ টুলস, অসঙ্গতি পর্যবেক্ষণ এবং এআই পরামর্শ এক প্ল্যাটফর্মে এনে এটি সঠিক সিদ্ধান্ত নিতে সাহায্য করে।'
-                  : 'AgriPulse is a data-driven agricultural market intelligence platform designed to bridge the information gap between farmers and consumers. By bringing market prices, analytical tools, price anomaly monitoring, and AI-powered insights into one platform, AgriPulse helps users make more informed agricultural and purchasing decisions.'}
-              </p>
-              <button
-                onClick={onOpenSignIn}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#059669] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#047857]"
-              >
-                <span>{isBn ? 'প্ল্যাটফর্ম ঘুরে দেখুন' : 'Explore the Platform'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="grid gap-3 lg:col-span-5">
-              <div className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-slate-800 dark:bg-slate-900">
-                <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  {isBn ? 'বিচ্ছিন্ন তথ্য ব্যবস্থা' : 'Fragmented Traditional Info'}
-                </div>
-                <div className="mt-1 text-sm text-[#475569] dark:text-slate-300">
+                <h3 className="mt-5 text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   {isBn
-                    ? 'মৌখিক দর, বিলম্বিত খবর এবং পরিবহন খরচের কোনো সমন্বিত হিসাব নেই।'
-                    : 'Word-of-mouth rates, delayed news, and zero visibility into corridor transport costs.'}
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#059669] dark:text-emerald-400">
-                  {isBn ? 'AgriPulse সমন্বিত ইঞ্জিন' : 'AgriPulse Unified Intelligence'}
-                </div>
-                <div className="mt-1 text-sm font-medium text-[#0F172A] dark:text-[#F8FAFC]">
+                    ? '৬৪ জেলা থেকে যাচাইকৃত মাঠ পর্যায়ের তথ্য'
+                    : 'Verified 64-District Field Capture'}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#475569] dark:text-slate-300">
                   {isBn
-                    ? 'লাইভ পাইকারি ও খুচরা তুলনা, নেট লাভ হিসাব, স্পাইক সতর্কতা এবং দ্বিভাষিক এআই সহকারী।'
-                    : 'Live wholesale & retail comparison, net profit math, spike monitoring, and bilingual AI.'}
+                    ? 'বাজার এজেন্টরা দেশের ৬৪ জেলার স্থানীয় মোকাম থেকে দৈনিক পাইকারি ও খুচরা দর সরাসরি জমা দেন, আর স্বয়ংক্রিয় যাচাই ব্যবস্থা ভুয়া মূল্য স্পাইক ছাঁটাই করে।'
+                    : 'Market agents log daily wholesale and retail rates directly from local hubs across all 64 districts while automated anomaly checks filter out fake price spikes.'}
+                </p>
+              </div>
+
+              {/* Step 02 */}
+              <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-slate-800 dark:bg-[#111827] dark:hover:border-emerald-800">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-4 ring-white dark:bg-emerald-950/70 dark:text-emerald-400 dark:ring-[#111827]">
+                    <Calculator className="h-6 w-6" />
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {isBn ? 'ধাপ ০২' : 'Step 02'}
+                  </span>
                 </div>
+                <h3 className="mt-5 text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {isBn
+                    ? 'পরিবহন খরচ বাদে কৃষকের নিট মুনাফা'
+                    : 'Transport-Adjusted Farmer Profit'}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#475569] dark:text-slate-300">
+                  {isBn
+                    ? 'কৃষকরা নিজের জেলা এবং প্রতি কেজিতে পরিবহন খরচ বসিয়ে আশেপাশের বাজার তুলনা করেন—ফলে খামার ছাড়ার আগেই সর্বোচ্চ নিট লাভের বাজার বেছে নিতে পারেন।'
+                    : 'Farmers enter their location and transport cost per kg to compare neighboring hubs and select the highest net-profit market before leaving the farm.'}
+                </p>
+              </div>
+
+              {/* Step 03 */}
+              <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-slate-800 dark:bg-[#111827] dark:hover:border-emerald-800">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] ring-4 ring-white dark:bg-emerald-950/70 dark:text-emerald-400 dark:ring-[#111827]">
+                    <Store className="h-6 w-6" />
+                  </span>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {isBn ? 'ধাপ ০৩' : 'Step 03'}
+                  </span>
+                </div>
+                <h3 className="mt-5 text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {isBn
+                    ? 'নিকটতম ও ন্যায্য মূল্যের বাজার আবিষ্কার'
+                    : 'Nearest & Fairest Buyer Discovery'}
+                </h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#475569] dark:text-slate-300">
+                  {isBn
+                    ? 'ক্রেতারা জেলা অনুযায়ী স্বয়ংক্রিয়ভাবে নিজেদের নিকটতম বাজার খুঁজে পান এবং তাৎক্ষণিক খুচরা দর তুলনা করে মধ্যস্বত্বভোগীর বাড়তি দাম এড়িয়ে অর্থ সাশ্রয় করেন।'
+                    : 'Consumers automatically find their nearest market by district and compare real-time retail prices to save money and avoid middleman markups.'}
+                </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Section 06 — Live Market Pulse (100% Real Supabase Data) */}
-        <section className="mx-auto w-11/12 max-w-11/12">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div className="max-w-2xl">
-              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-                {isBn ? 'আপনার বাজার জানুন। সঠিক দাম জানুন।' : 'Know Your Market. Know Your Price.'}
-              </h2>
-              <p className="mt-2 text-sm text-[#475569] dark:text-slate-400">
-                {isBn
-                  ? 'বাংলাদেশের বিভিন্ন পাইকারি ও খুচরা বাজারের তথ্য জানুন, পণ্যের দাম তুলনা করুন এবং বাজারভেদে দামের পার্থক্য বুঝুন।'
-                  : 'Stay informed with market price information from different wholesale and retail markets across Bangladesh. Compare commodity prices, explore market trends, and understand how prices vary from one location to another.'}
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1.5 text-xs font-semibold text-[#059669] dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-400">
-              <span className="h-2 w-2 rounded-full bg-[#059669]" />
-              {dataSource === 'supabase'
-                ? isBn
-                  ? 'লাইভ সুপাবেস ফিড'
-                  : 'Live Supabase Feed'
-                : isBn
-                  ? 'সর্বশেষ উপলব্ধ তথ্য'
-                  : 'Latest Available Data'}
-            </span>
-          </div>
-
-          {/* 4 Live Database Metrics */}
-          <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-              <div className="text-xs font-medium text-[#475569] dark:text-slate-400">
-                {isBn ? 'মোট বাজার রেকর্ড' : 'Total Market Records'}
-              </div>
-              <div className="tabular-nums mt-1 text-2xl font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                {priceRecords.length}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-              <div className="text-xs font-medium text-[#475569] dark:text-slate-400">
-                {isBn ? 'পর্যবেক্ষণকৃত বাজার' : 'Tracked Markets'}
-              </div>
-              <div className="tabular-nums mt-1 text-2xl font-bold text-[#059669] dark:text-emerald-400">
-                {markets.length}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-              <div className="text-xs font-medium text-[#475569] dark:text-slate-400">
-                {isBn ? 'উপলব্ধ পণ্য' : 'Available Commodities'}
-              </div>
-              <div className="tabular-nums mt-1 text-2xl font-bold text-[#D97706] dark:text-amber-400">
-                {commodities.length}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-              <div className="text-xs font-medium text-[#475569] dark:text-slate-400">
-                {isBn ? 'সর্বশেষ মূল্য আপডেট' : 'Latest Price Updates'}
-              </div>
-              <div className="tabular-nums mt-1 text-xl font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                {livePulse.latestDate}
-              </div>
-            </div>
-          </div>
-
-          {/* Interactive Wholesale vs Retail Comparison Table */}
-          <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-[#475569] dark:bg-slate-900 dark:text-slate-400">
-                  <tr>
-                    <th className="px-5 py-3.5">{isBn ? 'পণ্য' : 'Commodity'}</th>
-                    <th className="px-5 py-3.5 text-right">{isBn ? 'সেরা পাইকারি' : 'Top Wholesale'}</th>
-                    <th className="px-5 py-3.5 text-right">{isBn ? 'সর্বনিম্ন খুচরা' : 'Lowest Retail'}</th>
-                    <th className="px-5 py-3.5 text-right">{isBn ? 'গড় ব্যবধান' : 'Avg Gap'}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                  {livePulse.previewRows.map((row) => (
-                    <tr key={row.commodity.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                      <td className="px-5 py-3.5 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                        {isBn ? row.commodity.nameBn : row.commodity.nameEn}
-                        <span className="ml-1.5 text-xs font-normal text-[#475569] dark:text-slate-400">
-                          /{isBn ? row.commodity.unitBn : row.commodity.unit}
-                        </span>
-                      </td>
-                      <td className="tabular-nums px-5 py-3.5 text-right">
-                        <span className="font-bold text-[#059669] dark:text-emerald-400">
-                          ৳{row.wholesalePrice}
-                        </span>
-                        <span className="ml-1.5 text-xs text-[#475569] dark:text-slate-400">
-                          ({isBn ? row.wholesaleMarket?.nameBn : row.wholesaleMarket?.nameEn})
-                        </span>
-                      </td>
-                      <td className="tabular-nums px-5 py-3.5 text-right">
-                        <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                          ৳{row.retailPrice}
-                        </span>
-                        <span className="ml-1.5 text-xs text-[#475569] dark:text-slate-400">
-                          ({isBn ? row.retailMarket?.nameBn : row.retailMarket?.nameEn})
-                        </span>
-                      </td>
-                      <td className="tabular-nums px-5 py-3.5 text-right font-semibold text-[#D97706] dark:text-amber-400">
-                        {row.avgGapPct}%
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex justify-end border-t border-slate-200 bg-slate-50/70 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/50">
-              <button
-                onClick={onOpenDirectory}
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#059669] hover:underline dark:text-emerald-400 sm:text-sm"
-              >
-                <span>{isBn ? 'সব বাজারের দাম দেখুন' : 'View All Market Prices'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 07 — Who Benefits from AgriPulse? */}
-        <section className="mx-auto w-11/12 max-w-11/12">
-          <div>
+        {/* Section 05 — Live Market Pulse (Commodity Market Monitor Display) */}
+        <section id="live-pulse" className="mx-auto w-11/12 max-w-11/12">
+          <div className="max-w-2xl">
             <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
+              {isBn ? 'আপনার বাজার জানুন। সঠিক দাম জানুন।' : 'Know Your Market. Know Your Price.'}
+            </h2>
+            <p className="mt-2 text-sm text-[#475569] dark:text-slate-400">
+              {isBn
+                ? 'বাংলাদেশের বিভিন্ন পাইকারি ও খুচরা বাজারের তথ্য জানুন, পণ্যের দাম তুলনা করুন এবং বাজারভেদে দামের পার্থক্য বুঝুন।'
+                : 'Stay informed with market price information from different wholesale and retail markets across Bangladesh. Compare commodity prices, explore market trends, and understand how prices vary from one location to another.'}
+            </p>
+          </div>
+
+          {/* Desktop Market Monitor / Command Display Frame */}
+          <div className="mt-8">
+            <div className="overflow-hidden rounded-2xl border-[6px] border-slate-900 bg-slate-900 shadow-2xl dark:border-slate-800 dark:bg-slate-950">
+              {/* Monitor Top Bezel / Window Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-t-xl bg-[#064E3B] px-4 py-3 text-white">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="h-2.5 w-2.5 rounded-full bg-white/30" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-300/60" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-200/80" />
+                </div>
+
+                <div className="text-[11px] font-bold uppercase tracking-widest text-emerald-50 sm:text-xs">
+                  {isBn
+                    ? 'এগ্রিপালস — জাতীয় বাজার মনিটর'
+                    : 'AGRIPULSE — NATIONAL COMMODITY MONITOR'}
+                </div>
+
+                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-950/60 px-3 py-1 text-[11px] font-semibold text-emerald-100">
+                  <span className="relative flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  </span>
+                  <span>{isBn ? 'লাইভ বাজার দর' : 'Live Market Feed'}</span>
+                </span>
+              </div>
+
+              {/* Monitor Screen Body */}
+              <div className="overflow-hidden rounded-b-xl bg-white dark:bg-[#111827]">
+                {/* Digital KPI Strip Inside Screen */}
+                <div className="grid grid-cols-2 divide-y divide-slate-200 border-b border-slate-200 bg-[#F8FAFC] dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/60 lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+                  <div className="px-5 py-4">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-[#475569] dark:text-slate-400">
+                      {isBn ? 'মোট বাজার রেকর্ড' : 'Total Market Records'}
+                    </div>
+                    <div className="tabular-nums mt-1 text-2xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {priceRecords.length}
+                    </div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-[#475569] dark:text-slate-400">
+                      {isBn ? 'পর্যবেক্ষণকৃত বাজার' : 'Tracked Markets'}
+                    </div>
+                    <div className="tabular-nums mt-1 text-2xl font-extrabold text-[#059669] dark:text-emerald-400">
+                      {markets.length}
+                    </div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-[#475569] dark:text-slate-400">
+                      {isBn ? 'উপলব্ধ পণ্য' : 'Available Commodities'}
+                    </div>
+                    <div className="tabular-nums mt-1 text-2xl font-extrabold text-[#047857] dark:text-emerald-300">
+                      {commodities.length}
+                    </div>
+                  </div>
+                  <div className="px-5 py-4">
+                    <div className="text-[11px] font-semibold uppercase tracking-wide text-[#475569] dark:text-slate-400">
+                      {isBn ? 'সর্বশেষ মূল্য আপডেট' : 'Latest Price Updates'}
+                    </div>
+                    <div className="tabular-nums mt-1 text-xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+                      {livePulse.latestDate}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Clean Price Board Table */}
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs sm:text-sm">
+                    <thead className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-[#475569] dark:bg-slate-900/40 dark:text-slate-400">
+                      <tr>
+                        <th className="px-5 py-3.5">{isBn ? 'পণ্য' : 'Commodity'}</th>
+                        <th className="px-5 py-3.5 text-right">{isBn ? 'সেরা পাইকারি' : 'Top Wholesale'}</th>
+                        <th className="px-5 py-3.5 text-right">{isBn ? 'সর্বনিম্ন খুচরা' : 'Lowest Retail'}</th>
+                        <th className="px-5 py-3.5 text-right">{isBn ? 'গড় ব্যবধান' : 'Avg Gap'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                      {livePulse.previewRows.map((row) => (
+                        <tr
+                          key={row.commodity.id}
+                          className="transition hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20"
+                        >
+                          <td className="px-5 py-3.5 font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
+                            {isBn ? row.commodity.nameBn : row.commodity.nameEn}
+                            <span className="ml-1.5 text-xs font-normal text-[#475569] dark:text-slate-400">
+                              /{isBn ? row.commodity.unitBn : row.commodity.unit}
+                            </span>
+                          </td>
+                          <td className="tabular-nums px-5 py-3.5 text-right">
+                            <span className="font-bold text-[#059669] dark:text-emerald-400">
+                              ৳{row.wholesalePrice}
+                            </span>
+                            <span className="ml-2 inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-[#475569] dark:bg-slate-800 dark:text-slate-300">
+                              {isBn ? row.wholesaleMarket?.nameBn : row.wholesaleMarket?.nameEn}
+                            </span>
+                          </td>
+                          <td className="tabular-nums px-5 py-3.5 text-right">
+                            <span className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                              ৳{row.retailPrice}
+                            </span>
+                            <span className="ml-2 inline-block rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-[#047857] dark:bg-emerald-950/50 dark:text-emerald-300">
+                              {isBn ? row.retailMarket?.nameBn : row.retailMarket?.nameEn}
+                            </span>
+                          </td>
+                          <td className="tabular-nums px-5 py-3.5 text-right font-bold text-[#0F766E] dark:text-teal-300">
+                            {row.avgGapPct}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Monitor Bottom Status Bar */}
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-[#F8FAFC] px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/60">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-[#DC2626] dark:border-red-900/60 dark:bg-red-950/35 dark:text-red-300">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {isBn
+                        ? `মূল্য অসঙ্গতি পর্যবেক্ষণ (>২৫% স্পাইক): ${livePulse.flaggedCount}টি সক্রিয় সতর্কতা`
+                        : `Price Anomaly Watch (>25% Spike Detection): ${livePulse.flaggedCount} Active Flags`}
+                    </span>
+                  </div>
+                  <button
+                    onClick={onOpenDirectory}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#047857] sm:text-sm"
+                  >
+                    <span>{isBn ? 'সব বাজারের দাম দেখুন' : 'View All Market Prices'}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Subtle Monitor Neck & Stand Base */}
+            <div aria-hidden="true" className="hidden flex-col items-center sm:flex">
+              <div className="h-5 w-24 bg-gradient-to-b from-slate-700 to-slate-800 dark:from-slate-800 dark:to-slate-900" />
+              <div className="h-2.5 w-48 rounded-full bg-gradient-to-r from-slate-300 via-slate-400 to-slate-300 shadow-md dark:from-slate-700 dark:via-slate-600 dark:to-slate-700" />
+            </div>
+          </div>
+        </section>
+
+        {/* Section 06 — Who Benefits from AgriPulse? (#roles) */}
+        <section id="roles" className="mx-auto w-11/12 max-w-11/12">
+          <div>
+            <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-[#059669] dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-400">
+              {isBn ? 'ভূমিকাভিত্তিক ড্যাশবোর্ড' : 'ROLE-BASED ECOSYSTEM'}
+            </span>
+            <h2 className="mt-3 text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
               {isBn
                 ? 'একটি প্ল্যাটফর্ম। পরিবর্তনের চারটি মাধ্যম।'
                 : 'One Platform. Four Ways to Make a Difference.'}
@@ -462,13 +737,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             {/* Card 01: Farmers */}
-            <div className="flex flex-col justify-between rounded-2xl border-t-4 border-t-[#059669] border-x border-b border-slate-200 bg-white p-6 shadow-sm dark:border-x-slate-800 dark:border-b-slate-800 dark:bg-[#111827]">
+            <div className="flex flex-col justify-between rounded-2xl border-x border-b border-t-4 border-slate-200 border-t-[#059669] bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg dark:border-x-slate-800 dark:border-b-slate-800 dark:bg-[#111827] dark:hover:border-emerald-800">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
                     <Tractor className="h-5 w-5" />
                   </span>
-                  <span className="text-xs font-bold text-[#059669]">01</span>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {isBn ? '০১' : '01'}
+                  </span>
                 </div>
                 <h3 className="mt-4 text-lg font-bold">{isBn ? 'কৃষকদের জন্য' : 'For Farmers'}</h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
@@ -487,13 +764,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             {/* Card 02: Consumers */}
-            <div className="flex flex-col justify-between rounded-2xl border-t-4 border-t-[#D97706] border-x border-b border-slate-200 bg-white p-6 shadow-sm dark:border-x-slate-800 dark:border-b-slate-800 dark:bg-[#111827]">
+            <div className="flex flex-col justify-between rounded-2xl border-x border-b border-t-4 border-slate-200 border-t-[#047857] bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg dark:border-x-slate-800 dark:border-b-slate-800 dark:bg-[#111827] dark:hover:border-emerald-800">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-[#D97706] dark:bg-amber-950/60 dark:text-amber-400">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50/90 text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-400">
                     <ShoppingBasket className="h-5 w-5" />
                   </span>
-                  <span className="text-xs font-bold text-[#D97706]">02</span>
+                  <span className="rounded-full bg-emerald-50/90 px-2.5 py-0.5 text-xs font-bold text-[#047857] dark:bg-emerald-950/60 dark:text-emerald-300">
+                    {isBn ? '০২' : '02'}
+                  </span>
                 </div>
                 <h3 className="mt-4 text-lg font-bold">{isBn ? 'ভোক্তাদের জন্য' : 'For Consumers'}</h3>
                 <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
@@ -504,7 +783,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <button
                 onClick={() => handleOpenRoleDashboard('consumer')}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D97706] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#065F46]"
               >
                 <span>{isBn ? 'ভোক্তা টুলস দেখুন' : 'Explore Consumer Tools'}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -512,13 +791,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             {/* Card 03: Market Agents */}
-            <div className="flex flex-col justify-between rounded-2xl border-t-4 border-t-cyan-600 border-x border-b border-slate-200 bg-white p-6 shadow-sm dark:border-x-slate-800 dark:border-b-slate-800 dark:bg-[#111827]">
+            <div className="flex flex-col justify-between rounded-2xl border-x border-b border-t-4 border-slate-200 border-t-[#0F766E] bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg dark:border-x-slate-800 dark:border-b-slate-800 dark:bg-[#111827] dark:hover:border-emerald-800">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-400">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E] dark:bg-teal-950/60 dark:text-teal-300">
                     <ClipboardCheck className="h-5 w-5" />
                   </span>
-                  <span className="text-xs font-bold text-cyan-600">03</span>
+                  <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-bold text-[#0F766E] dark:bg-teal-950/60 dark:text-teal-300">
+                    {isBn ? '০৩' : '03'}
+                  </span>
                 </div>
                 <h3 className="mt-4 text-lg font-bold">
                   {isBn ? 'মার্কেট এজেন্টদের জন্য' : 'For Market Agents'}
@@ -531,7 +812,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <button
                 onClick={() => handleOpenRoleDashboard('agent')}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-cyan-700"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#115E59]"
               >
                 <span>{isBn ? 'এজেন্ট পোর্টাল দেখুন' : 'Explore Agent Portal'}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -539,13 +820,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             {/* Card 04: Market Administrators */}
-            <div className="flex flex-col justify-between rounded-2xl border-t-4 border-t-[#DC2626] border-x border-b border-slate-200 bg-white p-6 shadow-sm dark:border-x-slate-800 dark:border-b-slate-800 dark:bg-[#111827]">
+            <div className="flex flex-col justify-between rounded-2xl border-x border-b border-t-4 border-slate-200 border-t-[#064E3B] bg-white p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-lg dark:border-x-slate-800 dark:border-b-slate-800 dark:bg-[#111827] dark:hover:border-emerald-800">
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-[#DC2626] dark:bg-red-950/60 dark:text-red-400">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-950/10 text-[#064E3B] dark:bg-emerald-950/80 dark:text-emerald-300">
                     <ShieldCheck className="h-5 w-5" />
                   </span>
-                  <span className="text-xs font-bold text-[#DC2626]">04</span>
+                  <span className="rounded-full bg-emerald-950/10 px-2.5 py-0.5 text-xs font-bold text-[#064E3B] dark:bg-emerald-950/80 dark:text-emerald-300">
+                    {isBn ? '০৪' : '04'}
+                  </span>
                 </div>
                 <h3 className="mt-4 text-lg font-bold">
                   {isBn ? 'বাজার প্রশাসকদের জন্য' : 'For Market Administrators'}
@@ -558,7 +841,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
               <button
                 onClick={() => handleOpenRoleDashboard('admin')}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#022C22]"
               >
                 <span>{isBn ? 'অ্যাডমিন পোর্টাল দেখুন' : 'Explore Admin Portal'}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -567,289 +850,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           </div>
         </section>
 
-        {/* Section 08 — Smart Tools & Features (6-Item Bento Matrix + AI Sample Bubble) */}
-        <section className="mx-auto w-11/12 max-w-11/12">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-                {isBn
-                  ? 'স্মার্ট কৃষি সিদ্ধান্তের জন্য আধুনিক টুলস'
-                  : 'Smart Tools for Smarter Agricultural Decisions'}
-              </h2>
-            </div>
-            <button
-              onClick={onOpenProcess}
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#059669] hover:underline dark:text-emerald-400 sm:text-sm"
-            >
-              <span>{isBn ? 'সব ফিচার ও সূত্র দেখুন' : 'Discover All Features'}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              {
-                titleEn: 'Net Profit Calculator',
-                titleBn: 'নিট লাভ ক্যালকুলেটর',
-                descEn: 'Deducts origin-to-hub transport cost/kg to rank best selling markets.',
-                descBn: 'উৎপাদন জেলা থেকে পরিবহন খরচ বাদ দিয়ে সেরা বাজার নির্ণয় করে।',
-                icon: Calculator,
-              },
-              {
-                titleEn: 'Smart Bazar Optimizer',
-                titleBn: 'স্মার্ট বাজার অপটিমাইজার',
-                descEn: 'Evaluates your multi-item grocery basket to uncover maximum Taka savings.',
-                descBn: 'আপনার বাজার তালিকা অনুযায়ী সবচেয়ে সাশ্রয়ী বাজার খুঁজে দেয়।',
-                icon: ShoppingBasket,
-              },
-              {
-                titleEn: 'Cold Storage Simulator',
-                titleBn: 'কোল্ড স্টোরেজ সিমুলেটর',
-                descEn: 'Compares selling today vs. multi-week storage net returns after shrinkage.',
-                descBn: 'আজ বিক্রি বনাম কোল্ড স্টোরেজে সংরক্ষণের লাভ-ক্ষতির তুলনা করে।',
-                icon: Snowflake,
-              },
-              {
-                titleEn: 'Market Analytics',
-                titleBn: 'বাজার বিশ্লেষণ',
-                descEn: '14-day multi-market price charts and 3-day moving trend signals.',
-                descBn: '১৪-দিনের বাজারভিত্তিক মূল্য চার্ট ও ৩-দিনের ট্রেন্ড সংকেত।',
-                icon: LineChart,
-              },
-              {
-                titleEn: 'Price Anomaly Detection',
-                titleBn: 'মূল্য অসঙ্গতি শনাক্তকরণ',
-                descEn: 'Statistical >25% threshold flagging unusual retail or wholesale spikes.',
-                descBn: '২৫%-এর বেশি অস্বাভাবিক মূল্যবৃদ্ধি স্বয়ংক্রিয়ভাবে চিহ্নিত করে।',
-                icon: AlertTriangle,
-              },
-            ].map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <div
-                  key={tool.titleEn}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]"
-                >
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-[#059669] dark:bg-emerald-950/60 dark:text-emerald-400">
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-3.5 text-base font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                    {isBn ? tool.titleBn : tool.titleEn}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
-                    {isBn ? tool.descBn : tool.descEn}
-                  </p>
-                </div>
-              );
-            })}
-
-            {/* 6th Bento Card: AI Market Assistant with Sample Q&A Bubble */}
-            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-[#071617] to-[#0F5C51] p-5 text-white shadow-sm">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-emerald-200">
-                  <Bot className="h-5 w-5" />
-                </span>
-                <span className="text-[11px] font-semibold text-emerald-200">Gemini 2.5 Flash</span>
-              </div>
-              <h3 className="mt-3.5 text-base font-bold">
-                {isBn ? 'এআই বাজার সহকারী' : 'AI Market Assistant'}
-              </h3>
-              <div className="mt-2.5 space-y-1.5 rounded-xl bg-black/25 p-3 text-[11px]">
-                <div className="font-semibold text-emerald-200">
-                  {isBn
-                    ? 'প্রশ্ন: "আজ কোন বাজারে পেঁয়াজের দাম সবচেয়ে কম?"'
-                    : 'Q: "Which market has the cheapest onion today?"'}
-                </div>
-                <div className="text-emerald-50/90">
-                  {isBn
-                    ? 'উত্তর: লাইভ ডাটাবেজ অনুযায়ী সর্বনিম্ন খুচরা বাজার ও সঠিক দাম তাৎক্ষণিক দেখায়।'
-                    : 'A: Queries live market records and responds accurately in English or বাংলা.'}
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 09 — How AgriPulse Works (#how-it-works) */}
-        <section id="how-it-works" className="mx-auto w-11/12 max-w-11/12">
-          <div className="text-center">
-            <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-              {isBn ? 'বাজার তথ্য থেকে বুদ্ধিমান সিদ্ধান্ত' : 'From Market Data to Smarter Decisions'}
-            </h2>
-          </div>
-
-          <div className="relative mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="hidden md:block md:absolute md:left-[18%] md:right-[18%] md:top-10 md:h-0.5 md:bg-gradient-to-r md:from-[#059669]/30 md:via-[#D97706]/40 md:to-[#059669]/30" />
-
-            {[
-              {
-                num: '01',
-                titleEn: 'Collect Market Data',
-                titleBn: 'বাজার তথ্য সংগ্রহ',
-                descEn:
-                  'Gather agricultural commodity prices and market information from available market records.',
-                descBn: 'উপলব্ধ বাজার রেকর্ড থেকে কৃষি পণ্যের দাম ও তথ্য সংগ্রহ করা।',
-                icon: Database,
-              },
-              {
-                num: '02',
-                titleEn: 'Analyze & Understand',
-                titleBn: 'বিশ্লেষণ ও অনুধাবন',
-                descEn:
-                  'Process price information through analytics, comparisons, anomaly detection, and intelligent insights.',
-                descBn: 'বিশ্লেষণ, তুলনা, অসঙ্গতি শনাক্তকরণ এবং এআই ইনসাইটের মাধ্যমে তথ্য প্রক্রিয়াকরণ।',
-                icon: BarChart3,
-              },
-              {
-                num: '03',
-                titleEn: 'Make Better Decisions',
-                titleBn: 'সঠিক সিদ্ধান্ত গ্রহণ',
-                descEn:
-                  'Help farmers, consumers, and administrators make more informed market decisions.',
-                descBn: 'কৃষক, ভোক্তা ও প্রশাসকদের তথ্যনির্ভর বাজার সিদ্ধান্ত নিতে সহায়তা করা।',
-                icon: Store,
-              },
-            ].map((step) => {
-              const Icon = step.icon;
-              return (
-                <div
-                  key={step.num}
-                  className="relative rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-800 dark:bg-[#111827]"
-                >
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#059669] text-white shadow-md">
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <div className="mt-3 text-xs font-bold uppercase tracking-widest text-[#D97706]">
-                    {step.num}
-                  </div>
-                  <h3 className="mt-1 text-lg font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                    {isBn ? step.titleBn : step.titleEn}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
-                    {isBn ? step.descBn : step.descEn}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Section 10 — Market Awareness & Price Anomaly Detection */}
-        <section className="mx-auto w-11/12 max-w-11/12">
-          <div className="grid items-center gap-8 rounded-3xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:grid-cols-12 lg:p-12">
-            <div className="space-y-4 lg:col-span-7">
-              <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] dark:text-[#F8FAFC] sm:text-3xl">
-                {isBn
-                  ? 'অস্বাভাবিক মূল্য ওঠানামা বুঝুন'
-                  : 'Understand Unusual Price Movements'}
-              </h2>
-              <p className="text-sm leading-relaxed text-[#475569] dark:text-slate-300">
-                {isBn
-                  ? 'সরবরাহ, চাহিদা, পরিবহন, আবহাওয়া ও বাজার পরিস্থিতির কারণে কৃষি পণ্যের দাম পরিবর্তিত হতে পারে। AgriPulse ঐতিহাসিক বা রেফারেন্স দরের সাথে তুলনা করে অস্বাভাবিক মূল্য পরিবর্তন পর্যবেক্ষণ করে।'
-                  : 'Agricultural prices can fluctuate due to supply, demand, transportation, weather, and other market conditions. AgriPulse helps monitor unusual price movements by comparing available price records against historical or reference prices.'}
-              </p>
-              <p className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs leading-relaxed text-[#475569] dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-slate-300">
-                {isBn
-                  ? 'পরিসংখ্যানগত পর্যবেক্ষণ: চলমান গড় মূল্যের চেয়ে >২৫% বৃদ্ধিকে একটি কনফিগারযোগ্য প্রাথমিক সতর্কতা থ্রেশহোল্ড হিসেবে চিহ্নিত করা হয়।'
-                  : 'Objective Detection Threshold: Movements exceeding >25% above rolling historical baselines are flagged via a configurable statistical threshold for early market awareness.'}
-              </p>
-
-              <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
-                {[
-                  {
-                    en: 'Unusual Price Movement Monitoring',
-                    bn: 'অস্বাভাবিক মূল্য পরিবর্তন পর্যবেক্ষণ',
-                    icon: Activity,
-                  },
-                  {
-                    en: 'Historical Price Comparison',
-                    bn: 'ঐতিহাসিক মূল্যের সাথে তুলনা',
-                    icon: LineChart,
-                  },
-                  {
-                    en: 'Market Trend Analysis',
-                    bn: 'বাজার প্রবণতা বিশ্লেষণ',
-                    icon: BarChart3,
-                  },
-                  {
-                    en: 'Consumer Overcharge Reporting',
-                    bn: 'ভোক্তা অতিরিক্ত মূল্য রিপোর্টিং',
-                    icon: Flag,
-                  },
-                ].map((h) => {
-                  const Icon = h.icon;
-                  return (
-                    <div key={h.en} className="flex items-center gap-2 text-xs font-semibold">
-                      <Icon className="h-4 w-4 shrink-0 text-[#059669]" />
-                      <span>{isBn ? h.bn : h.en}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-between rounded-2xl border border-red-200 bg-red-50/60 p-6 dark:border-red-900/60 dark:bg-red-950/25 lg:col-span-5">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#DC2626]">
-                    {isBn ? 'সক্রিয় >২৫% থ্রেশহোল্ড ফ্ল্যাগ' : 'Active >25% Threshold Flags'}
-                  </span>
-                  <AlertTriangle className="h-5 w-5 text-[#DC2626]" />
-                </div>
-                <div className="tabular-nums mt-3 text-4xl font-extrabold text-[#DC2626] dark:text-red-400">
-                  {livePulse.flaggedCount}
-                </div>
-                <p className="mt-2 text-xs text-[#475569] dark:text-slate-300">
-                  {isBn
-                    ? `সর্বশেষ ${priceRecords.length}টি বাজার রেকর্ড বিশ্লেষণ করে চিহ্নিত।`
-                    : `Computed live across ${priceRecords.length} tracked market price records.`}
-                </p>
-              </div>
-              <button
-                onClick={onOpenDirectory}
-                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-red-700 sm:text-sm"
-              >
-                <span>{isBn ? 'মূল্য বিশ্লেষণ দেখুন' : 'Explore Price Insights'}</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 11 — Our Vision */}
-        <section className="mx-auto w-11/12 max-w-11/12">
-          <div className="relative overflow-hidden rounded-3xl border border-slate-200 shadow-lg dark:border-slate-800">
-            <img
-              src={VISION_IMG}
-              alt="Bangladeshi agricultural community vision"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0F172A]/95 via-[#0B2D2A]/85 to-[#059669]/80" />
-            <div className="relative z-10 p-8 text-white sm:p-12 lg:p-16">
-              <div className="max-w-3xl">
-                <h2 className="text-2xl font-bold tracking-tight sm:text-4xl">
-                  {isBn
-                    ? 'স্বচ্ছতার মাধ্যমেই শুরু হয় উন্নত কৃষি ভবিষ্যৎ।'
-                    : 'A Better Agricultural Future Starts with Transparency.'}
-                </h2>
-                <p className="mt-4 text-sm leading-relaxed text-emerald-50/90 sm:text-base">
-                  {isBn
-                    ? 'আমরা এমন একটি ভবিষ্যতের স্বপ্ন দেখি যেখানে প্রতিটি কৃষক বাজার তথ্য সহজে পাবেন, প্রতিটি ভোক্তা সচেতনভাবে কেনাকাটা করবেন এবং সহজলভ্য প্রযুক্তির মাধ্যমে কৃষি বাজার আরও স্বচ্ছ হবে।'
-                    : 'We envision a future where every farmer has better access to market information, every consumer can make informed purchasing decisions, and agricultural markets become more transparent through accessible technology. AgriPulse believes that information is not just data — it is an opportunity to create a fairer and more informed agricultural ecosystem for Bangladesh.'}
-                </p>
-                <button
-                  onClick={onOpenSignIn}
-                  className="mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-[#0F172A] shadow-md transition hover:bg-emerald-50"
-                >
-                  <span>{isBn ? 'পরিবর্তনের অংশ হোন' : 'Be Part of the Change'}</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 12 — Final CTA Block */}
+        {/* Section 07 — Final CTA Block */}
         <section id="contact" className="mx-auto w-11/12 max-w-11/12">
           <div className="rounded-3xl bg-gradient-to-r from-[#071617] via-[#0B2D2A] to-[#0F5C51] p-8 text-center text-white shadow-xl sm:p-12">
             <h2 className="mx-auto max-w-2xl text-2xl font-bold tracking-tight sm:text-3xl">

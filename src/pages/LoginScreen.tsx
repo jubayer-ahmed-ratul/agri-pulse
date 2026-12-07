@@ -25,6 +25,25 @@ const EMAIL_ROLE_MAP: Record<string, UserRole> = {
   'admin@agripulse.bd': 'admin',
 };
 
+const ROLE_DEFAULT_EMAIL: Record<UserRole, string> = {
+  farmer: 'farmer@agripulse.bd',
+  consumer: 'user@agripulse.bd',
+  agent: 'agent@agripulse.bd',
+  admin: 'admin@agripulse.bd',
+};
+
+function getPreselectedRoleFromUrl(): UserRole | null {
+  try {
+    const r = new URLSearchParams(window.location.search).get('role');
+    if (r === 'farmer' || r === 'consumer' || r === 'agent' || r === 'admin') {
+      return r;
+    }
+  } catch {
+    // Ignore URL parse error
+  }
+  return null;
+}
+
 interface LoginScreenProps {
   onBack?: () => void;
 }
@@ -32,8 +51,11 @@ interface LoginScreenProps {
 export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
   const { loginAs, language, toggleLanguage, theme, toggleTheme } = useApp();
   const isBn = language === 'bn';
+  const preselectedRole = getPreselectedRoleFromUrl();
 
-  const [email, setEmail] = useState('farmer@agripulse.bd');
+  const [email, setEmail] = useState(
+    preselectedRole ? ROLE_DEFAULT_EMAIL[preselectedRole] : 'farmer@agripulse.bd'
+  );
   const [password, setPassword] = useState('demo1234');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -202,41 +224,52 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onBack }) => {
 
           {/* 4 Compact Quick Demo Buttons */}
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => loginAs('farmer')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#059669] hover:bg-emerald-50/60 hover:text-[#059669] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-emerald-500"
-            >
-              <Tractor className="h-3.5 w-3.5 text-[#059669]" />
-              <span>{isBn ? 'কৃষক' : 'Login as Farmer'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => loginAs('consumer')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#D97706] hover:bg-amber-50/60 hover:text-[#D97706] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-amber-500"
-            >
-              <ShoppingBasket className="h-3.5 w-3.5 text-[#D97706]" />
-              <span>{isBn ? 'ভোক্তা' : 'Login as User'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => loginAs('agent')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-200 bg-cyan-50/50 px-3 py-2.5 text-xs font-semibold text-cyan-800 transition hover:border-cyan-500 hover:bg-cyan-100/70 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-300 dark:hover:border-cyan-500"
-            >
-              <ClipboardCheck className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400" />
-              <span>{isBn ? 'মার্কেট এজেন্ট' : 'Login as Market Agent'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => loginAs('admin')}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#DC2626] hover:bg-red-50/60 hover:text-[#DC2626] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-red-500"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-[#DC2626]" />
-              <span>{isBn ? 'অ্যাডমিন' : 'Login as Admin'}</span>
-            </button>
+            {(
+              [
+                {
+                  role: 'farmer' as UserRole,
+                  labelEn: 'Login as Farmer',
+                  labelBn: 'কৃষক হিসেবে প্রবেশ',
+                  icon: Tractor,
+                },
+                {
+                  role: 'consumer' as UserRole,
+                  labelEn: 'Login as Buyer',
+                  labelBn: 'ক্রেতা হিসেবে প্রবেশ',
+                  icon: ShoppingBasket,
+                },
+                {
+                  role: 'agent' as UserRole,
+                  labelEn: 'Login as Agent',
+                  labelBn: 'এজেন্ট হিসেবে প্রবেশ',
+                  icon: ClipboardCheck,
+                },
+                {
+                  role: 'admin' as UserRole,
+                  labelEn: 'Login as Admin',
+                  labelBn: 'অ্যাডমিন হিসেবে প্রবেশ',
+                  icon: ShieldCheck,
+                },
+              ] as const
+            ).map((btn) => {
+              const Icon = btn.icon;
+              const isSelected = preselectedRole === btn.role;
+              return (
+                <button
+                  key={btn.role}
+                  type="button"
+                  onClick={() => loginAs(btn.role)}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2.5 text-xs font-semibold transition ${
+                    isSelected
+                      ? 'border-[#059669] bg-emerald-50 text-[#059669] ring-2 ring-[#059669]/25 dark:border-emerald-500 dark:bg-emerald-950/50 dark:text-emerald-300'
+                      : 'border-slate-200 bg-[#F8FAFC] text-[#0F172A] hover:border-[#059669] hover:bg-emerald-50/60 hover:text-[#059669] dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC] dark:hover:border-emerald-500'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 text-[#059669] dark:text-emerald-400" />
+                  <span>{isBn ? btn.labelBn : btn.labelEn}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </main>

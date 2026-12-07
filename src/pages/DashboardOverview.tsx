@@ -498,8 +498,9 @@ export const DashboardOverview: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setActiveNav('profit-calc')}
-              className="mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-emerald-50"
+              className="relative z-10 mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-emerald-50"
             >
               <span>{isBn ? 'ক্যালকুলেটর খুলুন' : 'Launch Calculator'}</span>
               <ArrowUpRight className="h-4 w-4" />
@@ -727,8 +728,9 @@ export const DashboardOverview: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setActiveNav('cart-optimizer')}
-              className="mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-emerald-50"
+              className="relative z-10 mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-emerald-50"
             >
               <span>{isBn ? 'অপটিমাইজার খুলুন' : 'Open Optimizer'}</span>
               <ArrowUpRight className="h-4 w-4" />
@@ -937,8 +939,9 @@ export const DashboardOverview: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
               onClick={() => setActiveNav('agent-portal')}
-              className="mt-6 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-cyan-50"
+              className="relative z-10 mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-cyan-50"
             >
               <span>{isBn ? 'দৈনিক মূল্য জমা দিন' : 'Submit Market Prices'}</span>
               <ArrowUpRight className="h-4 w-4" />
@@ -1142,8 +1145,9 @@ export const DashboardOverview: React.FC = () => {
           </div>
           <div className="mt-6 space-y-2">
             <button
+              type="button"
               onClick={() => setActiveNav('admin-prices')}
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-emerald-50"
+              className="relative z-10 inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-[#0F172A] shadow-sm transition hover:bg-emerald-50"
             >
               <span>{isBn ? 'প্রাইস ম্যানেজার খুলুন' : 'Open Price Manager'}</span>
               <ArrowUpRight className="h-4 w-4" />

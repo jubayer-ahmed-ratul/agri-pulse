@@ -2,19 +2,15 @@ import React, { useMemo, useState } from 'react';
 import Papa from 'papaparse';
 import {
   CheckCircle2,
-  CloudUpload,
   Download,
-  KeyRound,
   Lock,
   Plus,
-  RotateCcw,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { PriceRecord } from '../data/marketData';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { getSessionGeminiKey, setSessionGeminiKey } from '../services/aiService';
 
 const MAX_CSV_BYTES = 2 * 1024 * 1024; // 2 MB
 const MAX_CSV_ROWS = 5000;
@@ -34,16 +30,9 @@ export const AdminPanel: React.FC = () => {
     language,
     markets,
     commodities,
-    priceRecords,
     setPriceRecords,
     latestRecords,
-    dataSource,
-    syncToSupabase,
-    resetDemoData,
   } = useApp();
-
-  const [syncStatus, setSyncStatus] = useState<string | null>(null);
-  const [isSyncing, setIsSyncing] = useState<boolean>(false);
 
   const isBn = language === 'bn';
 
@@ -61,10 +50,6 @@ export const AdminPanel: React.FC = () => {
   const [csvErrors, setCsvErrors] = useState<string[]>([]);
   const [csvSuccess, setCsvSuccess] = useState<string | null>(null);
 
-  // BYOK Gemini Key State
-  const [byokInput, setByokInput] = useState<string>(() => getSessionGeminiKey());
-  const [byokSaved, setByokSaved] = useState<boolean>(false);
-
   const marketMap = useMemo(() => new Map(markets.map((m) => [m.id, m])), [markets]);
   const commodityMap = useMemo(() => new Map(commodities.map((c) => [c.id, c])), [commodities]);
 
@@ -80,8 +65,8 @@ export const AdminPanel: React.FC = () => {
           </h1>
           <p className="mt-2 text-sm text-[#475569] dark:text-slate-400">
             {isBn
-              ? 'বাজার দর সম্পাদনা, সিএসভি আপলোড এবং সিস্টেম সেটিংস পরিচালনা করতে অ্যাডমিন রোলে প্রবেশ করুন।'
-              : 'Switch to the Admin Demo role to add/edit market prices, upload CSV batches, or manage API keys.'}
+              ? 'বাজার দর সম্পাদনা, সিএসভি আপলোড এবং ডেটাবেস সিঙ্ক পরিচালনা করতে অ্যাডমিন রোলে প্রবেশ করুন।'
+              : 'Switch to the Admin Demo role to add/edit market prices, upload CSV batches, or sync database records.'}
           </p>
           <button
             onClick={() => setRole('admin')}
@@ -278,30 +263,6 @@ export const AdminPanel: React.FC = () => {
     });
   };
 
-  const handleSyncSupabase = async () => {
-    setIsSyncing(true);
-    setSyncStatus(null);
-    const res = await syncToSupabase();
-    setIsSyncing(false);
-    if (res.ok) {
-      setSyncStatus(
-        isBn
-          ? `সুপাবেসে ${res.count}টি রেকর্ড সিঙ্ক হয়েছে।`
-          : `Synced ${res.count} records to Supabase.`
-      );
-    } else {
-      setSyncStatus(res.error ?? 'Supabase sync failed.');
-    }
-    setTimeout(() => setSyncStatus(null), 3500);
-  };
-
-  const handleSaveByok = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSessionGeminiKey(byokInput);
-    setByokSaved(true);
-    setTimeout(() => setByokSaved(false), 2000);
-  };
-
   return (
     <div className="mx-auto max-w-7xl space-y-6">
       {/* Page Header — clean, no eyebrow badge */}
@@ -311,8 +272,8 @@ export const AdminPanel: React.FC = () => {
         </h1>
         <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
           {isBn
-            ? 'দৈনিক বাজার মূল্য যোগ/সম্পাদনা, সিএসভি বাল্ক আপলোড এবং এপিআই কী ব্যবস্থাপনা।'
-            : 'Manage daily market price records, validate bulk CSV imports, and configure session API keys.'}
+            ? 'দৈনিক বাজার মূল্য যোগ/সম্পাদনা এবং সিএসভি বাল্ক আপলোড পরিচালনা করুন।'
+            : 'Manage daily market price records and validate bulk CSV imports.'}
         </p>
       </div>
 
@@ -412,10 +373,8 @@ export const AdminPanel: React.FC = () => {
           </form>
         </section>
 
-        {/* Bulk CSV Upload + BYOK Settings */}
-        <div className="space-y-5 lg:col-span-6">
-          {/* Bulk CSV Upload */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
+        {/* Bulk CSV Upload */}
+        <section className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827] lg:col-span-6">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
                 {isBn ? 'বাল্ক সিএসভি আপলোড' : 'Bulk CSV Price Upload'}
@@ -462,74 +421,7 @@ export const AdminPanel: React.FC = () => {
                 <span>{csvSuccess}</span>
               </div>
             )}
-          </section>
-
-          {/* Session BYOK & Demo Reset */}
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111827]">
-            <div className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-[#D97706]" />
-              <h2 className="text-base font-semibold text-[#0F172A] dark:text-[#F8FAFC]">
-                {isBn ? 'এআই এপিআই কী ও ডেটা রিসেট' : 'AI Key (sessionStorage) & System Reset'}
-              </h2>
-            </div>
-
-            <form onSubmit={handleSaveByok} className="mt-3 flex gap-2">
-              <input
-                type="password"
-                value={byokInput}
-                onChange={(e) => setByokInput(e.target.value)}
-                placeholder="Paste temporary Gemini API Key (optional)"
-                className="flex-1 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#059669] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-[#F8FAFC]"
-              />
-              <button
-                type="submit"
-                className="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-slate-700"
-              >
-                {byokSaved ? (isBn ? 'সংরক্ষিত' : 'Saved') : isBn ? 'সেভ' : 'Save'}
-              </button>
-            </form>
-
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 text-xs dark:border-slate-800">
-              <div className="text-[#475569] dark:text-slate-400">
-                {isBn ? 'সক্রিয় সোর্স:' : 'Active Source:'}{' '}
-                <strong className="text-[#059669] dark:text-emerald-400">{dataSource}</strong> ·{' '}
-                {priceRecords.length} {isBn ? 'টি রেকর্ড' : 'records'}
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {isSupabaseConfigured && (
-                  <button
-                    onClick={handleSyncSupabase}
-                    disabled={isSyncing}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] px-3 py-1.5 font-semibold text-white transition hover:bg-[#047857] disabled:opacity-50"
-                  >
-                    <CloudUpload className="h-3.5 w-3.5" />
-                    <span>
-                      {isSyncing
-                        ? isBn
-                          ? 'সিঙ্ক হচ্ছে...'
-                          : 'Syncing...'
-                        : isBn
-                          ? 'সুপাবেস সিঙ্ক'
-                          : 'Sync Local to Supabase'}
-                    </span>
-                  </button>
-                )}
-                <button
-                  onClick={resetDemoData}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-slate-700 dark:text-[#F8FAFC] dark:hover:bg-slate-800"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  <span>{isBn ? 'বেসলাইন ডেটা রিস্টোর' : 'Restore Baseline Dataset'}</span>
-                </button>
-              </div>
-            </div>
-            {syncStatus && (
-              <div className="mt-2 text-xs font-medium text-[#059669] dark:text-emerald-400">
-                {syncStatus}
-              </div>
-            )}
-          </section>
-        </div>
+        </section>
       </div>
 
       {/* Latest Records Management Table */}
