@@ -3,8 +3,7 @@ import { Globe, Moon, Sprout, Sun } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export const PublicFooter: React.FC = () => {
-  const { navigate, loginAs, language, toggleLanguage, theme, toggleTheme, priceRecords, dataSource } =
-    useApp();
+  const { navigate, loginAs, language, toggleLanguage, theme, toggleTheme } = useApp();
   const isBn = language === 'bn';
 
   return (
@@ -81,10 +80,6 @@ export const PublicFooter: React.FC = () => {
             <h3 className="text-xs font-bold uppercase tracking-wider text-[#0F172A] dark:text-[#F8FAFC]">
               {isBn ? 'সিস্টেম ও ভাষা' : 'System & Language'}
             </h3>
-            <div className="text-xs text-[#059669] dark:text-emerald-400">
-              {dataSource === 'supabase' ? 'Live Supabase Feed' : 'Latest Available Data'} ·{' '}
-              {priceRecords.length} {isBn ? 'টি রেকর্ড' : 'records'}
-            </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={toggleLanguage}
